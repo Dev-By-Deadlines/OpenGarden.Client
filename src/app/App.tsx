@@ -1,12 +1,12 @@
-
+import { useEffect } from "react";
+import { connectToGameHub } from "../gameHub";
 
 function App() {
+  useEffect(() => {
+    connectToGameHub().catch(console.error);
+  }, []);
 
-  return (
-    <main>
-      <p>OpenGarden</p>
-    </main>
-  )
+  return <></>;
 }
 
-export default App
+export default App;
