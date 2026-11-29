@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Application } from "pixi.js";
+import { Application, Graphics } from "pixi.js";
+import { Viewport } from "pixi-viewport";
 
+// Temporary: 256 cells * 16px. Real values come from GetGameConfig later.
+const WORLD_SIZE = 256 * 16;
 export function PixiCanvas() {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -22,6 +25,22 @@ export function PixiCanvas() {
           return;
         }
         host.appendChild(app.canvas);
+        const viewport = new Viewport({
+          screenWidth: app.screen.width,
+          screenHeight: app.screen.height,
+          worldWidth: WORLD_SIZE,
+          worldHeight: WORLD_SIZE,
+          events: app.renderer.events, // lets the viewport receive mouse/touch input
+        });
+        app.stage.addChild(viewport);
+
+        viewport.drag().pinch().wheel().clampZoom({ minScale: 0.25, maxScale: 8 });
+
+        // Placeholder "map" so you can see the camera moving.
+        viewport.addChild(new Graphics().rect(0, 0, WORLD_SIZE, WORLD_SIZE).fill(0x2d4a2d));
+
+        // Keep the camera in sync when the window resizes.
+        app.renderer.on("resize", (w, h) => viewport.resize(w, h));
       })
       .catch(console.error);
 
