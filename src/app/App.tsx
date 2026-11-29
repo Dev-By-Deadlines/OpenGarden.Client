@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { GameHub } from "../net/gameHub";
+import { PixiCanvas } from "../render/PixiCanvas";
 
 function App() {
   useEffect(() => {
@@ -21,7 +22,7 @@ function App() {
     };
   }, []);
 
-  return <></>;
+  return <PixiCanvas />;
 }
 
 export default App;
