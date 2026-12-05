@@ -11,9 +11,12 @@ export function plantKey(x: number, y: number): string {
   return `${x},${y}`;
 }
 
+export type ToastKind = "error" | "success" | "info";
+
 export interface Toast {
   id: number;
   text: string;
+  kind: ToastKind;
 }
 let nextToastId = 1;
 
@@ -31,7 +34,8 @@ interface GameStore {
   setSelectedPlantType: (id: number) => void;
 
   toasts: Toast[];
-  pushToast: (text: string) => void;
+  // kind defaults to "error", so existing calls keep working.
+  pushToast: (text: string, kind?: ToastKind) => void;
 
   setConfig: (config: GameConfig) => void;
   setPlayer: (player: PlayerState) => void;
@@ -66,9 +70,9 @@ export const useGameStore = create<GameStore>((set) => ({
 
   setSelectedPlantType: (id) => set({ selectedPlantTypeId: id }),
 
-  pushToast: (text) => {
+  pushToast: (text, kind = "error") => {
     const id = nextToastId++;
-    set((s) => ({ toasts: [...s.toasts, { id, text }] }));
+    set((s) => ({ toasts: [...s.toasts, { id, text, kind }] }));
     setTimeout(
       () => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
       3000,

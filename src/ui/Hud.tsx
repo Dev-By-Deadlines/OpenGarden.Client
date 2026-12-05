@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
-import { useGameStore } from "../state/gameStore";
+import { useGameStore, type ToastKind } from "../state/gameStore";
 import { PLANT_COLORS, PLANT_TYPE_IDS, colorToCss } from "../world/palette";
+
+const TOAST_STYLES: Record<ToastKind, string> = {
+  error: "bg-red-700/90",
+  success: "bg-green-700/90",
+  info: "bg-sky-700/90",
+};
 
 function EnergyBar() {
   const player = useGameStore((s) => s.player);
@@ -61,7 +67,10 @@ function Toasts() {
   return (
     <div className="flex flex-col items-center gap-1">
       {toasts.map((t) => (
-        <div key={t.id} className="rounded bg-red-700/90 px-3 py-1 text-sm">
+        <div
+          key={t.id}
+          className={`rounded px-3 py-1 text-sm ${TOAST_STYLES[t.kind]}`}
+        >
           {t.text}
         </div>
       ))}
