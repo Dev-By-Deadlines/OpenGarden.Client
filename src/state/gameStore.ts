@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type {
   GameConfig,
+  Me,
   Plant,
   PlayerState,
   WorldCellUpdate,
@@ -29,6 +30,9 @@ export interface HoverInfo {
 }
 
 interface GameStore {
+  me: Me | null;
+  setMe: (me: Me) => void;
+
   config: GameConfig | null;
   // serverTime - Date.now(), to correct the client clock (see contract).
   serverTimeOffsetMs: number;
@@ -58,6 +62,7 @@ interface GameStore {
 }
 
 export const useGameStore = create<GameStore>((set) => ({
+  me: null,
   selectedPlantTypeId: 1,
   config: null,
   serverTimeOffsetMs: 0,
@@ -66,6 +71,8 @@ export const useGameStore = create<GameStore>((set) => ({
   plants: new Map(),
   hover: null,
   toasts: [],
+
+  setMe: (me) => set({ me }),
 
   setConfig: (config) =>
     set({

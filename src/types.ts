@@ -2,7 +2,6 @@ export interface SeedStack {
   plantTypeId: number;
   quantity: number;
 }
-
 export interface PlayerState {
   energy: number;
   maxEnergy: number;
@@ -67,5 +66,5 @@ export interface HarvestResult {
 export interface Me {
   id: string;
   userName: string;
-  role: "Guest" | "Member";
+  role: "Guest" | "Member" | "Admin";
 }
