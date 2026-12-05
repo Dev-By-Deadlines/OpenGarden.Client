@@ -4,8 +4,8 @@ import { Viewport } from "pixi-viewport";
 import type { GameHub } from "../net/gameHub";
 import { useGameStore, plantKey } from "../state/gameStore";
 import { cellToChunk, isSameChunk, type ChunkCoord } from "../world/chunks";
-import { CELL_SIZE, worldToCell } from "../world/grid";
 import { getPlantColor } from "../world/palette";
+import { CELL_SIZE, worldToCell } from "../world/grid";
 
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -43,7 +43,7 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           .drag()
           .pinch()
           .wheel()
-          .clampZoom({ minScale: 0.25, maxScale: 8 })
+          .clampZoom({ minScale: 0.03, maxScale: 2 })
           .clamp({ direction: "all" });
         viewport.moveCenter(worldSize / 2, worldSize / 2);
         app.renderer.on("resize", (w, h) => viewport.resize(w, h));
