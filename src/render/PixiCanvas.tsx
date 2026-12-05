@@ -1,21 +1,26 @@
 import { useEffect, useRef } from "react";
 import { Application, Graphics } from "pixi.js";
 import { Viewport } from "pixi-viewport";
+import type { GameHub } from "../net/gameHub";
+import { useGameStore, plantKey } from "../state/gameStore";
+import { cellToChunk, isSameChunk, type ChunkCoord } from "../world/chunks";
+import { CELL_SIZE, worldToCell } from "../world/grid";
+import { getPlantColor } from "../world/palette";
 
-// Temporary: 256 cells * 16px. Real values come from GetGameConfig later.
-const WORLD_SIZE = 256 * 16;
-export function PixiCanvas() {
+export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    const config = useGameStore.getState().config;
+    if (!host || !config) return;
 
+    const worldSize = config.mapSize * CELL_SIZE;
     const app = new Application();
+    const disposers: Array<() => void> = [];
     let cancelled = false;
     let initialized = false;
 
-    // Pixi v8 setup is async.
     app
       .init({ resizeTo: host, background: 0x1a1a1a })
       .then(() => {
@@ -25,31 +30,114 @@ export function PixiCanvas() {
           return;
         }
         host.appendChild(app.canvas);
+
         const viewport = new Viewport({
           screenWidth: app.screen.width,
           screenHeight: app.screen.height,
-          worldWidth: WORLD_SIZE,
-          worldHeight: WORLD_SIZE,
-          events: app.renderer.events, // lets the viewport receive mouse/touch input
+          worldWidth: worldSize,
+          worldHeight: worldSize,
+          events: app.renderer.events,
         });
         app.stage.addChild(viewport);
-
-        viewport.drag().pinch().wheel().clampZoom({ minScale: 0.25, maxScale: 8 });
-
-        // Placeholder "map" so you can see the camera moving.
-        viewport.addChild(new Graphics().rect(0, 0, WORLD_SIZE, WORLD_SIZE).fill(0x2d4a2d));
-
-        // Keep the camera in sync when the window resizes.
+        viewport
+          .drag()
+          .pinch()
+          .wheel()
+          .clampZoom({ minScale: 0.25, maxScale: 8 })
+          .clamp({ direction: "all" });
+        viewport.moveCenter(worldSize / 2, worldSize / 2);
         app.renderer.on("resize", (w, h) => viewport.resize(w, h));
+
+        viewport.addChild(
+          new Graphics().rect(0, 0, worldSize, worldSize).fill(0x2d4a2d),
+        );
+        const plantLayer = new Graphics();
+        viewport.addChild(plantLayer);
+
+        // --- drawing plants from the store ---
+        const redraw = () => {
+          const { plants, serverTimeOffsetMs } = useGameStore.getState();
+          const now = Date.now() + serverTimeOffsetMs;
+          plantLayer.clear();
+          for (const p of plants.values()) {
+            const color = getPlantColor(p.plantTypeId)?.color ?? 0xff00ff;
+            const ripe = Date.parse(p.ripeAt) <= now;
+            const inset = ripe ? 0 : 4; // sprouts are drawn smaller
+            plantLayer
+              .rect(
+                p.x * CELL_SIZE + inset,
+                p.y * CELL_SIZE + inset,
+                CELL_SIZE - inset * 2,
+                CELL_SIZE - inset * 2,
+              )
+              .fill(color);
+          }
+        };
+        redraw();
+        disposers.push(
+          useGameStore.subscribe((s, prev) => {
+            if (s.plants !== prev.plants) redraw();
+          }),
+        );
+        const timer = setInterval(redraw, 1000); // sprout -> ripe
+        disposers.push(() => clearInterval(timer));
+
+        // --- chunk loading ---
+        let current: ChunkCoord | null = null;
+        const loadAround = async () => {
+          const c = viewport.center;
+          const { cellX, cellY } = worldToCell(c.x, c.y);
+          const chunk = cellToChunk(cellX, cellY, config.chunkSize);
+          if (current && isSameChunk(current, chunk)) return;
+          current = chunk;
+          try {
+            const res = await hub.loadNearbyObjects(chunk.chunkX, chunk.chunkY);
+            if (!cancelled) useGameStore.getState().replacePlants(res.plants);
+          } catch (e) {
+            console.error(e);
+          }
+        };
+        viewport.on("moved", () => void loadAround());
+        void loadAround();
+
+        // --- live updates ---
+        disposers.push(
+          hub.onWorldUpdated((cells) =>
+            useGameStore.getState().applyWorldUpdates(cells),
+          ),
+        );
+
+        // --- click to harvest / plant (ignores drags) ---
+        const act = async (cellX: number, cellY: number) => {
+          const { plants, selectedPlantTypeId, setPlayer } =
+            useGameStore.getState();
+          try {
+            if (plants.has(plantKey(cellX, cellY))) {
+              const r = await hub.harvest(cellX, cellY);
+              setPlayer(r.playerState);
+              if (r.outcome !== "Success") console.warn("Harvest:", r.outcome);
+            } else {
+              const r = await hub.plant(selectedPlantTypeId, cellX, cellY);
+              setPlayer(r.playerState);
+              if (r.outcome !== "Success") console.warn("Plant:", r.outcome);
+            }
+          } catch (e) {
+            console.error(e);
+          }
+        };
+        viewport.on("clicked", (e) => {
+          const { cellX, cellY } = worldToCell(e.world.x, e.world.y);
+          void act(cellX, cellY);
+        });
       })
       .catch(console.error);
 
-    // Cleanup
     return () => {
       cancelled = true;
+      disposers.forEach((d) => d());
       if (initialized) app.destroy(true, { children: true });
     };
-  }, []);
+  }, [hub]);
 
   return <div ref={hostRef} className="h-screen w-screen" />;
 }

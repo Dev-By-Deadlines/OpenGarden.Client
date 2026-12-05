@@ -1,28 +1,31 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { GameHub } from "../net/gameHub";
+import { bootstrap } from "../net/bootstrap";
 import { PixiCanvas } from "../render/PixiCanvas";
 
 function App() {
+  const [hub, setHub] = useState<GameHub | null>(null);
+
   useEffect(() => {
     let cancelled = false;
-    const hub = new GameHub();
+    const h = new GameHub();
 
-    (async () => {
-      await hub.connect();
-      const config = await hub.getGameConfig();
-      const state = await hub.getPlayerState();
-      if (!cancelled) console.log("config", config, "state", state);
-    })().catch((e) => {
-      if (!cancelled) console.error(e);
-    });
+    bootstrap(h)
+      .then(() => {
+        if (!cancelled) setHub(h);
+      })
+      .catch((e) => {
+        if (!cancelled) console.error(e);
+      });
 
     return () => {
       cancelled = true;
-      void hub.disconnect();
+      void h.disconnect();
     };
   }, []);
 
-  return <PixiCanvas />;
+  if (!hub) return null;
+  return <PixiCanvas hub={hub} />;
 }
 
 export default App;
