@@ -6,6 +6,7 @@ import { useGameStore, plantKey } from "../state/gameStore";
 import { cellToChunk, isSameChunk, type ChunkCoord } from "../world/chunks";
 import { getPlantColor } from "../world/palette";
 import { CELL_SIZE, plantSize, worldToCell, parseUtc } from "../world/grid";
+import { HARVEST_MESSAGES, PLANT_MESSAGES, outcomeMessage } from "../world/outcomes";
 
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -43,7 +44,7 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           .drag()
           .pinch()
           .wheel()
-          .clampZoom({ minScale: 0.02, maxScale: 2 })
+          .clampZoom({ minScale: 0.04, maxScale: 2 })
           .clamp({ direction: "all" });
         viewport.moveCenter(worldSize / 2, worldSize / 2);
         app.renderer.on("resize", (w, h) => viewport.resize(w, h));
@@ -112,11 +113,17 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
             if (plants.has(plantKey(cellX, cellY))) {
               const r = await hub.harvest(cellX, cellY);
               setPlayer(r.playerState);
-              if (r.outcome !== "Success") console.warn("Harvest:", r.outcome);
+              if (r.outcome !== "Success") {
+                const msg = outcomeMessage(HARVEST_MESSAGES, r.outcome);
+                if (msg) useGameStore.getState().pushToast(msg);
+              }
             } else {
               const r = await hub.plant(selectedPlantTypeId, cellX, cellY);
               setPlayer(r.playerState);
-              if (r.outcome !== "Success") console.warn("Plant:", r.outcome);
+              if (r.outcome !== "Success") {
+                const msg = outcomeMessage(PLANT_MESSAGES, r.outcome);
+                if (msg) useGameStore.getState().pushToast(msg);
+              }
             }
           } catch (e) {
             console.error(e);

@@ -11,6 +11,12 @@ export function plantKey(x: number, y: number): string {
   return `${x},${y}`;
 }
 
+export interface Toast {
+  id: number;
+  text: string;
+}
+let nextToastId = 1;
+
 interface GameStore {
   config: GameConfig | null;
   // serverTime - Date.now(), to correct the client clock (see contract).
@@ -22,6 +28,9 @@ interface GameStore {
 
   selectedPlantTypeId: number;
   setSelectedPlantType: (id: number) => void;
+
+  toasts: Toast[];
+  pushToast: (text: string) => void;
 
   setConfig: (config: GameConfig) => void;
   setPlayer: (player: PlayerState) => void;
@@ -38,6 +47,7 @@ export const useGameStore = create<GameStore>((set) => ({
   player: null,
   playerUpdatedAt: 0,
   plants: new Map(),
+  toasts: [],
 
   setConfig: (config) =>
     set({
@@ -53,6 +63,16 @@ export const useGameStore = create<GameStore>((set) => ({
     }),
 
   setSelectedPlantType: (id) => set({ selectedPlantTypeId: id }),
+
+  pushToast: (text) => {
+    const id = nextToastId++;
+    set((s) => ({ toasts: [...s.toasts, { id, text }] }));
+    setTimeout(
+      () => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+      3000,
+    );
+  },
+
   applyWorldUpdates: (cells) =>
     set((state) => {
       // New Map so Zustand sees a changed reference (don't mutate in place).

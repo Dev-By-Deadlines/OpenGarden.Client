@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { GameHub } from "../net/gameHub";
 import { bootstrap } from "../net/bootstrap";
 import { PixiCanvas } from "../render/PixiCanvas";
+import { Hud } from "../ui/Hud";
 
 function App() {
   const [hub, setHub] = useState<GameHub | null>(null);
@@ -25,7 +26,12 @@ function App() {
   }, []);
 
   if (!hub) return null;
-  return <PixiCanvas hub={hub} />;
+  return (
+    <div className="relative h-screen w-screen overflow-hidden">
+      <PixiCanvas hub={hub} />
+      <Hud />
+    </div>
+  );
 }
 
 export default App;
