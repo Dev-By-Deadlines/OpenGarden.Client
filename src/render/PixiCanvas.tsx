@@ -127,6 +127,9 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
             if (plants.has(plantKey(cellX, cellY))) {
               const r = await hub.harvest(cellX, cellY);
               setPlayer(r.playerState);
+              if (r.outcome === "Success" && r.seedsGained > 0) {
+                useGameStore.getState().pushToast(`+${r.seedsGained} seeds`);
+              }
               if (r.outcome !== "Success") {
                 const msg = outcomeMessage(HARVEST_MESSAGES, r.outcome);
                 if (msg) useGameStore.getState().pushToast(msg);
