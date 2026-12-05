@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { useGameStore, type ToastKind } from "../state/gameStore";
+import {
+  plantKey,
+  useGameStore,
+  type ToastKind,
+} from "../state/gameStore";
+import { parseUtc } from "../world/grid";
 import { PLANT_COLORS, PLANT_TYPE_IDS, colorToCss } from "../world/palette";
 
 const TOAST_STYLES: Record<ToastKind, string> = {
@@ -78,12 +83,50 @@ function Toasts() {
   );
 }
 
+function Tooltip() {
+  const hover = useGameStore((s) => s.hover);
+  const plants = useGameStore((s) => s.plants);
+  const offsetMs = useGameStore((s) => s.serverTimeOffsetMs);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+
+  if (!hover) return null;
+  const plant = plants.get(plantKey(hover.cellX, hover.cellY));
+  if (!plant) return null;
+
+  const color = PLANT_COLORS[plant.plantTypeId];
+  const msLeft = parseUtc(plant.ripeAt) - (now + offsetMs);
+  const ripe = msLeft <= 0;
+
+  return (
+    <div
+      className="pointer-events-none absolute rounded bg-black/80 px-2 py-1 text-xs"
+      style={{ left: hover.screenX + 14, top: hover.screenY + 14 }}
+    >
+      <div className="flex items-center gap-1 font-bold">
+        <span
+          className="inline-block h-3 w-3 rounded-sm"
+          style={{ backgroundColor: color ? colorToCss(color.color) : "#f0f" }}
+        />
+        {color?.name ?? "Unknown"} ({hover.cellX}, {hover.cellY})
+      </div>
+      <div>{ripe ? "Fully grown" : `Growing: ${Math.ceil(msLeft / 1000)}s left`}</div>
+      <div>Planted by: {plant.plantedBy ?? "System"}</div>
+    </div>
+  );
+}
+
 export function Hud() {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
       <div className="pointer-events-auto self-start">
         <EnergyBar />
       </div>
+      <Tooltip />
       <div className="pointer-events-none flex flex-col items-center gap-2">
         <Toasts />
         <div className="pointer-events-auto">

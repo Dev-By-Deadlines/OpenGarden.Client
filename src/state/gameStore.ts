@@ -20,6 +20,14 @@ export interface Toast {
 }
 let nextToastId = 1;
 
+// The cell under the mouse, plus where the mouse is on screen (for the tooltip).
+export interface HoverInfo {
+  cellX: number;
+  cellY: number;
+  screenX: number;
+  screenY: number;
+}
+
 interface GameStore {
   config: GameConfig | null;
   // serverTime - Date.now(), to correct the client clock (see contract).
@@ -29,6 +37,9 @@ interface GameStore {
   playerUpdatedAt: number;
 
   plants: Map<string, Plant>;
+
+  hover: HoverInfo | null;
+  setHover: (hover: HoverInfo | null) => void;
 
   selectedPlantTypeId: number;
   setSelectedPlantType: (id: number) => void;
@@ -53,6 +64,7 @@ export const useGameStore = create<GameStore>((set) => ({
   player: null,
   playerUpdatedAt: 0,
   plants: new Map(),
+  hover: null,
   toasts: [],
 
   setConfig: (config) =>
@@ -62,6 +74,8 @@ export const useGameStore = create<GameStore>((set) => ({
     }),
 
   setPlayer: (player) => set({ player, playerUpdatedAt: Date.now() }),
+
+  setHover: (hover) => set({ hover }),
 
   replacePlants: (plants) =>
     set({

@@ -57,6 +57,8 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         );
         const plantLayer = new Graphics();
         viewport.addChild(plantLayer);
+        const hoverLayer = new Graphics();
+        viewport.addChild(hoverLayer);
 
         const redraw = () => {
           const { plants, serverTimeOffsetMs } = useGameStore.getState();
@@ -82,6 +84,54 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         );
         const timer = setInterval(redraw, 1000); // sprout -> ripe
         disposers.push(() => clearInterval(timer));
+
+        // --- hover highlight ---
+        const drawHover = () => {
+          hoverLayer.clear();
+          const hover = useGameStore.getState().hover;
+          if (!hover) return;
+          // Keep the outline about 2 screen pixels wide at any zoom.
+          const width = 2 / viewport.scale.x;
+          hoverLayer
+            .rect(
+              hover.cellX * CELL_SIZE,
+              hover.cellY * CELL_SIZE,
+              CELL_SIZE,
+              CELL_SIZE,
+            )
+            .stroke({ width, color: 0xffffff, alpha: 0.9 });
+        };
+        disposers.push(
+          useGameStore.subscribe((s, prev) => {
+            const a = s.hover;
+            const b = prev.hover;
+            if (a?.cellX !== b?.cellX || a?.cellY !== b?.cellY) drawHover();
+          }),
+        );
+        viewport.on("zoomed", drawHover);
+
+        // Mouse position -> cell. Done on the host div so we don't depend on
+        // Pixi's event details; viewport.toWorld does screen -> world.
+        const onPointerMove = (e: PointerEvent) => {
+          const rect = host.getBoundingClientRect();
+          const screenX = e.clientX - rect.left;
+          const screenY = e.clientY - rect.top;
+          const world = viewport.toWorld(screenX, screenY);
+          const { cellX, cellY } = worldToCell(world.x, world.y);
+          const inside =
+            cellX >= 0 && cellY >= 0 && cellX < config.mapSize && cellY < config.mapSize;
+          useGameStore
+            .getState()
+            .setHover(inside ? { cellX, cellY, screenX, screenY } : null);
+        };
+        const onPointerLeave = () => useGameStore.getState().setHover(null);
+        host.addEventListener("pointermove", onPointerMove);
+        host.addEventListener("pointerleave", onPointerLeave);
+        disposers.push(() => {
+          host.removeEventListener("pointermove", onPointerMove);
+          host.removeEventListener("pointerleave", onPointerLeave);
+          useGameStore.getState().setHover(null);
+        });
 
         // --- chunk loading ---
         let current: ChunkCoord | null = null;
