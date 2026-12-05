@@ -5,7 +5,7 @@ import type { GameHub } from "../net/gameHub";
 import { useGameStore, plantKey } from "../state/gameStore";
 import { cellToChunk, isSameChunk, type ChunkCoord } from "../world/chunks";
 import { getPlantColor } from "../world/palette";
-import { CELL_SIZE, worldToCell } from "../world/grid";
+import { CELL_SIZE, plantSize, worldToCell, parseUtc } from "../world/grid";
 
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -43,7 +43,7 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           .drag()
           .pinch()
           .wheel()
-          .clampZoom({ minScale: 0.03, maxScale: 2 })
+          .clampZoom({ minScale: 0.02, maxScale: 2 })
           .clamp({ direction: "all" });
         viewport.moveCenter(worldSize / 2, worldSize / 2);
         app.renderer.on("resize", (w, h) => viewport.resize(w, h));
@@ -54,25 +54,22 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         const plantLayer = new Graphics();
         viewport.addChild(plantLayer);
 
-        // --- drawing plants from the store ---
         const redraw = () => {
           const { plants, serverTimeOffsetMs } = useGameStore.getState();
           const now = Date.now() + serverTimeOffsetMs;
+          const growthMs = config.growthTimeSeconds * 1000;
           plantLayer.clear();
           for (const p of plants.values()) {
             const color = getPlantColor(p.plantTypeId)?.color ?? 0xff00ff;
-            const ripe = Date.parse(p.ripeAt) <= now;
-            const inset = ripe ? 0 : 4; // sprouts are drawn smaller
+            const progress = 1 - (parseUtc(p.ripeAt) - now) / growthMs;
+            const size = plantSize(progress);
+            const offset = (CELL_SIZE - size) / 2; // center in the cell
             plantLayer
-              .rect(
-                p.x * CELL_SIZE + inset,
-                p.y * CELL_SIZE + inset,
-                CELL_SIZE - inset * 2,
-                CELL_SIZE - inset * 2,
-              )
+              .rect(p.x * CELL_SIZE + offset, p.y * CELL_SIZE + offset, size, size)
               .fill(color);
           }
         };
+
         redraw();
         disposers.push(
           useGameStore.subscribe((s, prev) => {
