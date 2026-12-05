@@ -8,6 +8,9 @@ import { getPlantColor } from "../world/palette";
 import { CELL_SIZE, plantSize, worldToCell, parseUtc } from "../world/grid";
 import { HARVEST_MESSAGES, PLANT_MESSAGES, outcomeMessage } from "../world/outcomes";
 
+// Client-side spam guard. The server enforces its own cooldown (GDD: 0.3s).
+const ACTION_COOLDOWN_MS = 300;
+
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -50,7 +53,7 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         app.renderer.on("resize", (w, h) => viewport.resize(w, h));
 
         viewport.addChild(
-          new Graphics().rect(0, 0, worldSize, worldSize).fill(0x2d4a2d),
+          new Graphics().rect(0, 0, worldSize, worldSize).fill(0x0b0d12),
         );
         const plantLayer = new Graphics();
         viewport.addChild(plantLayer);
@@ -82,17 +85,23 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
 
         // --- chunk loading ---
         let current: ChunkCoord | null = null;
+        let latestRequest = 0; // id of the newest LoadNearbyObjects call
         const loadAround = async () => {
           const c = viewport.center;
           const { cellX, cellY } = worldToCell(c.x, c.y);
           const chunk = cellToChunk(cellX, cellY, config.chunkSize);
           if (current && isSameChunk(current, chunk)) return;
           current = chunk;
+          const requestId = ++latestRequest;
           try {
             const res = await hub.loadNearbyObjects(chunk.chunkX, chunk.chunkY);
-            if (!cancelled) useGameStore.getState().replacePlants(res.plants);
+            // Ignore the response if we were destroyed or a newer request exists.
+            if (cancelled || requestId !== latestRequest) return;
+            useGameStore.getState().replacePlants(res.plants);
           } catch (e) {
             console.error(e);
+            // Allow a retry the next time the camera moves.
+            if (requestId === latestRequest) current = null;
           }
         };
         viewport.on("moved", () => void loadAround());
@@ -106,7 +115,12 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         );
 
         // --- click to harvest / plant (ignores drags) ---
+        let lastActionAt = 0;
         const act = async (cellX: number, cellY: number) => {
+          const nowMs = Date.now();
+          if (nowMs - lastActionAt < ACTION_COOLDOWN_MS) return;
+          lastActionAt = nowMs;
+
           const { plants, selectedPlantTypeId, setPlayer } =
             useGameStore.getState();
           try {

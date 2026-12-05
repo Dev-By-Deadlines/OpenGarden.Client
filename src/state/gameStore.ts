@@ -24,6 +24,7 @@ interface GameStore {
   player: PlayerState | null;
   // Moment the last player state arrived; used for energy regen display.
   playerUpdatedAt: number;
+
   plants: Map<string, Plant>;
 
   selectedPlantTypeId: number;
@@ -37,6 +38,7 @@ interface GameStore {
   // Replace everything with the result of LoadNearbyObjects.
   replacePlants: (plants: Plant[]) => void;
   // Apply a WorldUpdated payload: each entry says what the cell is now.
+  // The server only sends cells in our subscribed chunks.
   applyWorldUpdates: (cells: WorldCellUpdate[]) => void;
 }
 
