@@ -20,6 +20,9 @@ interface GameStore {
   playerUpdatedAt: number;
   plants: Map<string, Plant>;
 
+  selectedPlantTypeId: number;
+  setSelectedPlantType: (id: number) => void;
+
   setConfig: (config: GameConfig) => void;
   setPlayer: (player: PlayerState) => void;
   // Replace everything with the result of LoadNearbyObjects.
@@ -29,6 +32,7 @@ interface GameStore {
 }
 
 export const useGameStore = create<GameStore>((set) => ({
+  selectedPlantTypeId: 1,
   config: null,
   serverTimeOffsetMs: 0,
   player: null,
@@ -48,6 +52,7 @@ export const useGameStore = create<GameStore>((set) => ({
       plants: new Map(plants.map((p) => [plantKey(p.x, p.y), p])),
     }),
 
+  setSelectedPlantType: (id) => set({ selectedPlantTypeId: id }),
   applyWorldUpdates: (cells) =>
     set((state) => {
       // New Map so Zustand sees a changed reference (don't mutate in place).
