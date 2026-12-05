@@ -10,11 +10,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
     "pixi-viewport": "^7.0.3",
     "pixi.js": "^8.23.0",
-    "@microsoft/signalr": "^11.0.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
