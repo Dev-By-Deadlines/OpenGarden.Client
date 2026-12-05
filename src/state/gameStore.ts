@@ -1,0 +1,62 @@
+import { create } from "zustand";
+import type {
+  GameConfig,
+  Plant,
+  PlayerState,
+  WorldCellUpdate,
+} from "../types";
+
+// Plants are stored by cell, so "what is at (x, y)?" is a single lookup.
+export function plantKey(x: number, y: number): string {
+  return `${x},${y}`;
+}
+
+interface GameStore {
+  config: GameConfig | null;
+  // serverTime - Date.now(), to correct the client clock (see contract).
+  serverTimeOffsetMs: number;
+  player: PlayerState | null;
+  // Moment the last player state arrived; used for energy regen display.
+  playerUpdatedAt: number;
+  plants: Map<string, Plant>;
+
+  setConfig: (config: GameConfig) => void;
+  setPlayer: (player: PlayerState) => void;
+  // Replace everything with the result of LoadNearbyObjects.
+  replacePlants: (plants: Plant[]) => void;
+  // Apply a WorldUpdated payload: each entry says what the cell is now.
+  applyWorldUpdates: (cells: WorldCellUpdate[]) => void;
+}
+
+export const useGameStore = create<GameStore>((set) => ({
+  config: null,
+  serverTimeOffsetMs: 0,
+  player: null,
+  playerUpdatedAt: 0,
+  plants: new Map(),
+
+  setConfig: (config) =>
+    set({
+      config,
+      serverTimeOffsetMs: config.serverTimeUnixMilliseconds - Date.now(),
+    }),
+
+  setPlayer: (player) => set({ player, playerUpdatedAt: Date.now() }),
+
+  replacePlants: (plants) =>
+    set({
+      plants: new Map(plants.map((p) => [plantKey(p.x, p.y), p])),
+    }),
+
+  applyWorldUpdates: (cells) =>
+    set((state) => {
+      // New Map so Zustand sees a changed reference (don't mutate in place).
+      const next = new Map(state.plants);
+      for (const cell of cells) {
+        const key = plantKey(cell.x, cell.y);
+        if (cell.plant) next.set(key, cell.plant);
+        else next.delete(key);
+      }
+      return { plants: next };
+    }),
+}));
