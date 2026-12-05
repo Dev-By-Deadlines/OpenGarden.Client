@@ -3,9 +3,17 @@ import { GameHub } from "../net/gameHub";
 import { bootstrap } from "../net/bootstrap";
 import { PixiCanvas } from "../render/PixiCanvas";
 import { Hud } from "../ui/Hud";
+import { StatusScreen } from "../ui/StatusScreen";
+
+type Phase =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; hub: GameHub };
 
 function App() {
-  const [hub, setHub] = useState<GameHub | null>(null);
+  const [phase, setPhase] = useState<Phase>({ kind: "loading" });
+  // Bumping this re-runs the effect, which starts a fresh connection.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -13,22 +21,43 @@ function App() {
 
     bootstrap(h)
       .then(() => {
-        if (!cancelled) setHub(h);
+        if (!cancelled) setPhase({ kind: "ready", hub: h });
       })
-      .catch((e) => {
-        if (!cancelled) console.error(e);
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        console.error(e);
+        setPhase({
+          kind: "error",
+          message: e instanceof Error ? e.message : String(e),
+        });
       });
 
     return () => {
       cancelled = true;
       void h.disconnect();
     };
-  }, []);
+  }, [attempt]);
 
-  if (!hub) return null;
+  const retry = () => {
+    setPhase({ kind: "loading" });
+    setAttempt((a) => a + 1);
+  };
+
+  if (phase.kind === "loading") {
+    return <StatusScreen message="Connecting to the garden..." />;
+  }
+  if (phase.kind === "error") {
+    return (
+      <StatusScreen
+        message="Can't reach the server"
+        detail={phase.message}
+        onRetry={retry}
+      />
+    );
+  }
   return (
     <div className="relative h-screen w-screen overflow-hidden">
-      <PixiCanvas hub={hub} />
+      <PixiCanvas hub={phase.hub} />
       <Hud />
     </div>
   );
