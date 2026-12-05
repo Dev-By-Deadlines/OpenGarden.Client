@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { logout } from "../api/auth";
 import {
   plantKey,
   useGameStore,
@@ -6,6 +7,7 @@ import {
 } from "../state/gameStore";
 import { parseUtc } from "../world/grid";
 import { PLANT_COLORS, PLANT_TYPE_IDS, colorToCss } from "../world/palette";
+import { AuthModal, type AuthMode } from "./AuthModal";
 
 const TOAST_STYLES: Record<ToastKind, string> = {
   error: "bg-red-700/90",
@@ -36,6 +38,61 @@ function EnergyBar() {
         <div className="h-2 rounded bg-yellow-400" style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
+  const me = useGameStore((s) => s.me);
+  const [mode, setMode] = useState<AuthMode | null>(null);
+
+  if (!me) return null;
+  const isGuest = me.role === "Guest";
+  const btn = "rounded bg-white/10 px-2 py-1 text-xs font-bold hover:bg-white/20";
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      onAuthChanged();
+    } catch (e) {
+      useGameStore
+        .getState()
+        .pushToast(e instanceof Error ? e.message : "Logout failed", "error");
+    }
+  };
+
+  return (
+    <>
+      <div className="flex items-center gap-2 rounded bg-black/60 p-2 text-sm">
+        <div>
+          <div className="font-bold">{me.userName}</div>
+          <div className="text-xs text-white/60">{me.role}</div>
+        </div>
+        {isGuest ? (
+          <>
+            <button className={btn} onClick={() => setMode("register")}>
+              Register
+            </button>
+            <button className={btn} onClick={() => setMode("login")}>
+              Log in
+            </button>
+          </>
+        ) : (
+          <button className={btn} onClick={() => void handleLogout()}>
+            Log out
+          </button>
+        )}
+      </div>
+      {mode && (
+        <AuthModal
+          mode={mode}
+          onClose={() => setMode(null)}
+          onDone={() => {
+            setMode(null);
+            onAuthChanged();
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -120,11 +177,16 @@ function Tooltip() {
   );
 }
 
-export function Hud() {
+export function Hud({ onAuthChanged }: { onAuthChanged: () => void }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
-      <div className="pointer-events-auto self-start">
-        <EnergyBar />
+      <div className="flex items-start justify-between">
+        <div className="pointer-events-auto">
+          <EnergyBar />
+        </div>
+        <div className="pointer-events-auto">
+          <AccountBar onAuthChanged={onAuthChanged} />
+        </div>
       </div>
       <Tooltip />
       <div className="pointer-events-none flex flex-col items-center gap-2">

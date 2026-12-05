@@ -38,7 +38,9 @@ function App() {
     };
   }, [attempt]);
 
-  const retry = () => {
+  // Used by Retry and after login/register/logout: the hub connection belongs
+  // to whoever's cookie it started with, so we reconnect from scratch.
+  const reconnect = () => {
     setPhase({ kind: "loading" });
     setAttempt((a) => a + 1);
   };
@@ -51,14 +53,14 @@ function App() {
       <StatusScreen
         message="Can't reach the server"
         detail={phase.message}
-        onRetry={retry}
+        onRetry={reconnect}
       />
     );
   }
   return (
     <div className="relative h-screen w-screen overflow-hidden">
       <PixiCanvas hub={phase.hub} />
-      <Hud />
+      <Hud onAuthChanged={reconnect} />
     </div>
   );
 }
