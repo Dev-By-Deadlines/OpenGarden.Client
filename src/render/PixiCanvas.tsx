@@ -11,6 +11,9 @@ import { HARVEST_MESSAGES, PLANT_MESSAGES, outcomeMessage } from "../world/outco
 // Client-side spam guard. The server enforces its own cooldown (GDD: 0.3s).
 const ACTION_COOLDOWN_MS = 300;
 
+// How often to re-check growing plants for a stage change.
+const GROWTH_TICK_MS = 500;
+
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -50,7 +53,6 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           .clampZoom({ minScale: 0.04, maxScale: 2 })
           .clamp({ direction: "all" });
         viewport.moveCenter(worldSize / 2, worldSize / 2);
-        app.renderer.on("resize", (w, h) => viewport.resize(w, h));
 
         viewport.addChild(
           new Graphics().rect(0, 0, worldSize, worldSize).fill(0x0b0d12),
@@ -62,14 +64,36 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         const overlayLayer = new Graphics();
         viewport.addChild(overlayLayer);
 
+        // --- plant drawing (only what is on screen) ---
+        // True while at least one drawn plant is still growing. The growth
+        // timer only redraws when this is true.
+        let growingVisible = false;
+
         const redraw = () => {
           const { plants, serverTimeOffsetMs } = useGameStore.getState();
           const now = Date.now() + serverTimeOffsetMs;
           const growthMs = config.growthTimeSeconds * 1000;
+
+          // Visible area in cells, with one cell of margin.
+          const topLeft = viewport.toWorld(0, 0);
+          const bottomRight = viewport.toWorld(
+            app.screen.width,
+            app.screen.height,
+          );
+          const min = worldToCell(topLeft.x, topLeft.y);
+          const max = worldToCell(bottomRight.x, bottomRight.y);
+          const minX = min.cellX - 1;
+          const minY = min.cellY - 1;
+          const maxX = max.cellX + 1;
+          const maxY = max.cellY + 1;
+
+          growingVisible = false;
           plantLayer.clear();
           for (const p of plants.values()) {
+            if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) continue;
             const color = getPlantColor(p.plantTypeId)?.color ?? 0xff00ff;
             const progress = 1 - (parseUtc(p.ripeAt) - now) / growthMs;
+            if (progress < 1) growingVisible = true;
             const size = plantSize(progress);
             const offset = (CELL_SIZE - size) / 2; // center in the cell
             plantLayer
@@ -78,13 +102,35 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           }
         };
 
+        // Many triggers can fire in one frame (pan + store update + resize),
+        // so they only ask for a redraw, and it happens once per frame.
+        let redrawQueued = false;
+        const scheduleRedraw = () => {
+          if (redrawQueued) return;
+          redrawQueued = true;
+          requestAnimationFrame(() => {
+            redrawQueued = false;
+            if (!cancelled) redraw();
+          });
+        };
+
+        app.renderer.on("resize", (w, h) => {
+          viewport.resize(w, h);
+          scheduleRedraw();
+        });
+
         redraw();
         disposers.push(
           useGameStore.subscribe((s, prev) => {
-            if (s.plants !== prev.plants) redraw();
+            if (s.plants !== prev.plants) scheduleRedraw();
           }),
         );
-        const timer = setInterval(redraw, 1000); // sprout -> ripe
+        viewport.on("moved", scheduleRedraw);
+
+        // sprout stages -> ripe, only while something visible is growing
+        const timer = setInterval(() => {
+          if (growingVisible) redraw();
+        }, GROWTH_TICK_MS);
         disposers.push(() => clearInterval(timer));
 
         // --- hover highlight ---
@@ -130,8 +176,6 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           overlayLayer.stroke({ width, color: 0x00ffff, alpha: 0.5 });
 
           // Loaded area: the focus chunk plus the server's render distance.
-          // The radius comes from the server; without it, only the focus
-          // chunk is shown instead of guessing.
           if (focus) {
             const r = config.renderDistance;
             const minX = Math.max(0, focus.chunkX - r);
