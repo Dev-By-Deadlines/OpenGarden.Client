@@ -15,6 +15,7 @@ function App() {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   // Bumping this re-runs the effect, which starts a fresh connection.
   const [attempt, setAttempt] = useState(0);
+  const [connectionLost, setConnectionLost] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -22,7 +23,9 @@ function App() {
 
     bootstrap(h)
       .then(() => {
-        if (!cancelled) setPhase({ kind: "ready", hub: h });
+        if (cancelled) return;
+        h.onClosed(() => setConnectionLost(true));
+        setPhase({ kind: "ready", hub: h });
       })
       .catch((e: unknown) => {
         if (cancelled) return;
@@ -48,9 +51,11 @@ function App() {
     };
   }, [attempt]);
 
-  // Used by Retry and after login/register/logout: the hub connection belongs
-  // to whoever's cookie it started with, so we reconnect from scratch.
+  // Used by Retry, the lost-connection banner and after login/register/logout:
+  // the hub connection belongs to whoever's cookie it started with, so we
+  // reconnect from scratch.
   const reconnect = () => {
+    setConnectionLost(false);
     setPhase({ kind: "loading" });
     setAttempt((a) => a + 1);
   };
@@ -72,6 +77,17 @@ function App() {
     <div className="relative h-screen w-screen overflow-hidden">
       <PixiCanvas hub={phase.hub} />
       <Hud onAuthChanged={reconnect} />
+      {connectionLost && (
+        <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-center gap-3 bg-red-700 p-2 text-sm font-bold">
+          Connection lost.
+          <button
+            onClick={reconnect}
+            className="rounded bg-white/20 px-3 py-1 hover:bg-white/30"
+          >
+            Reconnect
+          </button>
+        </div>
+      )}
     </div>
   );
 }

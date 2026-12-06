@@ -38,6 +38,16 @@ export class GameHub {
     return this.connection.stop();
   }
 
+  // Fires when the connection is gone for good (automatic reconnect gave up,
+  // or the server closed it). Not fired by our own disconnect().
+  onClosed(handler: () => void): () => void {
+    const wrapped = () => {
+      if (!this.disposed) handler();
+    };
+    this.connection.onclose(wrapped);
+    return () => { };
+  }
+
   // --- Server methods (client -> server) ---
 
   getGameConfig(): Promise<GameConfig> {
@@ -48,7 +58,10 @@ export class GameHub {
     return this.connection.invoke<PlayerState | null>("GetPlayerState");
   }
 
-  loadNearbyObjects(chunkX: number, chunkY: number): Promise<LoadNearbyObjectsResult> {
+  loadNearbyObjects(
+    chunkX: number,
+    chunkY: number,
+  ): Promise<LoadNearbyObjectsResult> {
     return this.connection.invoke<LoadNearbyObjectsResult>(
       "LoadNearbyObjects",
       chunkX,
@@ -56,8 +69,17 @@ export class GameHub {
     );
   }
 
-  plant(plantTypeId: number, cellX: number, cellY: number): Promise<PlantResult> {
-    return this.connection.invoke<PlantResult>("Plant", plantTypeId, cellX, cellY);
+  plant(
+    plantTypeId: number,
+    cellX: number,
+    cellY: number,
+  ): Promise<PlantResult> {
+    return this.connection.invoke<PlantResult>(
+      "Plant",
+      plantTypeId,
+      cellX,
+      cellY,
+    );
   }
 
   harvest(cellX: number, cellY: number): Promise<HarvestResult> {
