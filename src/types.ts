@@ -12,6 +12,7 @@ export interface PlayerState {
 export interface GameConfig {
   mapSize: number;
   chunkSize: number;
+  renderDistance: number;
   harvestCost: number;
   plantCost: number;
   growthTimeSeconds: number;

@@ -59,6 +59,8 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         viewport.addChild(plantLayer);
         const hoverLayer = new Graphics();
         viewport.addChild(hoverLayer);
+        const overlayLayer = new Graphics();
+        viewport.addChild(overlayLayer);
 
         const redraw = () => {
           const { plants, serverTimeOffsetMs } = useGameStore.getState();
@@ -108,7 +110,67 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
             if (a?.cellX !== b?.cellX || a?.cellY !== b?.cellY) drawHover();
           }),
         );
-        viewport.on("zoomed", drawHover);
+
+        // --- dev chunk overlay (dev builds only, toggle with the C key) ---
+        let overlayOn = false;
+        let focus: ChunkCoord | null = null;
+        const drawOverlay = () => {
+          overlayLayer.clear();
+          if (!overlayOn) return;
+          const chunkPx = config.chunkSize * CELL_SIZE;
+          const chunksPerSide = Math.ceil(config.mapSize / config.chunkSize);
+          const width = 2 / viewport.scale.x;
+
+          // Chunk boundaries.
+          for (let i = 0; i <= chunksPerSide; i++) {
+            const p = Math.min(i * chunkPx, worldSize);
+            overlayLayer.moveTo(p, 0).lineTo(p, worldSize);
+            overlayLayer.moveTo(0, p).lineTo(worldSize, p);
+          }
+          overlayLayer.stroke({ width, color: 0x00ffff, alpha: 0.5 });
+
+          // Loaded area: the focus chunk plus the server's render distance.
+          // The radius comes from the server; without it, only the focus
+          // chunk is shown instead of guessing.
+          if (focus) {
+            const r = config.renderDistance;
+            const minX = Math.max(0, focus.chunkX - r);
+            const minY = Math.max(0, focus.chunkY - r);
+            const maxX = Math.min(chunksPerSide - 1, focus.chunkX + r);
+            const maxY = Math.min(chunksPerSide - 1, focus.chunkY + r);
+            overlayLayer
+              .rect(
+                minX * chunkPx,
+                minY * chunkPx,
+                (maxX - minX + 1) * chunkPx,
+                (maxY - minY + 1) * chunkPx,
+              )
+              .fill({ color: 0xffff00, alpha: 0.06 });
+            overlayLayer
+              .rect(
+                minX * chunkPx,
+                minY * chunkPx,
+                (maxX - minX + 1) * chunkPx,
+                (maxY - minY + 1) * chunkPx,
+              )
+              .stroke({ width: width * 2, color: 0xffff00, alpha: 0.9 });
+          }
+        };
+        viewport.on("zoomed", () => {
+          drawHover();
+          drawOverlay();
+        });
+        if (import.meta.env.DEV) {
+          const onKeyDown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (target && ["INPUT", "TEXTAREA"].includes(target.tagName)) return;
+            if (e.key.toLowerCase() !== "c") return;
+            overlayOn = !overlayOn;
+            drawOverlay();
+          };
+          window.addEventListener("keydown", onKeyDown);
+          disposers.push(() => window.removeEventListener("keydown", onKeyDown));
+        }
 
         // Mouse position -> cell. Done on the host div so we don't depend on
         // Pixi's event details; viewport.toWorld does screen -> world.
@@ -142,6 +204,8 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           const chunk = cellToChunk(cellX, cellY, config.chunkSize);
           if (current && isSameChunk(current, chunk)) return;
           current = chunk;
+          focus = chunk;
+          drawOverlay();
           const requestId = ++latestRequest;
           try {
             const res = await hub.loadNearbyObjects(chunk.chunkX, chunk.chunkY);
