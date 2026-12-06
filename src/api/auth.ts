@@ -3,6 +3,16 @@ import type { Me } from "../types";
 export const API_URL =
   import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
+// Thrown on HTTP 429 so the UI can explain why instead of showing a raw status.
+export class RateLimitError extends Error {
+  constructor(
+    message = "Too many requests from this network. Wait a minute and try again.",
+  ) {
+    super(message);
+    this.name = "RateLimitError";
+  }
+}
+
 // A POST that sends and accepts cookies, with an optional JSON body.
 function post(path: string, body?: unknown): Promise<Response> {
   return fetch(`${API_URL}${path}`, {
@@ -23,6 +33,7 @@ function refreshSession(): Promise<boolean> {
       const response = await post("/api/refresh-token");
       if (response.ok) return true;
       if (response.status === 401) return false;
+      if (response.status === 429) throw new RateLimitError();
       throw new Error(`Token refresh failed: ${response.status}`);
     })().finally(() => {
       refreshInFlight = null;
@@ -44,7 +55,9 @@ async function createGuest(): Promise<void> {
   // 409 = name collision, the contract says retry once.
   if (response.status === 409) response = await post("/api/guest");
   if (response.status === 429) {
-    throw new Error("Too many new guests from this network. Wait a minute and retry.");
+    throw new RateLimitError(
+      "Too many new guest accounts from this network. Wait a minute and try again.",
+    );
   }
   if (!response.ok) {
     throw new Error(`Guest creation failed: ${response.status}`);
@@ -56,6 +69,7 @@ async function createGuest(): Promise<void> {
 async function authenticateOnce(): Promise<void> {
   const me = await fetch(`${API_URL}/api/me`, { credentials: "include" });
   if (me.ok) return;
+  if (me.status === 429) throw new RateLimitError();
   if (me.status !== 401) {
     throw new Error(`GET /api/me failed: ${me.status}`);
   }
@@ -80,6 +94,7 @@ export function ensureAuthenticated(): Promise<void> {
 
 export async function getMe(): Promise<Me> {
   const response = await fetch(`${API_URL}/api/me`, { credentials: "include" });
+  if (response.status === 429) throw new RateLimitError();
   if (!response.ok) throw new Error(`GET /api/me failed: ${response.status}`);
   return (await response.json()) as Me;
 }
@@ -123,9 +138,7 @@ export async function login(userName: string, password: string): Promise<void> {
       "Wrong username or password, or the account is temporarily locked.",
     );
   }
-  if (response.status === 429) {
-    throw new Error("Too many attempts. Wait a minute and try again.");
-  }
+  if (response.status === 429) throw new RateLimitError();
   throw new Error(await readError(response, "Login failed"));
 }
 
@@ -144,14 +157,13 @@ export async function register(
   if (response.status === 401) {
     throw new Error("Your session ended. Reload the page and try again.");
   }
-  if (response.status === 429) {
-    throw new Error("Too many attempts. Wait a minute and try again.");
-  }
+  if (response.status === 429) throw new RateLimitError();
   throw new Error(await readError(response, "Registration failed"));
 }
 
 // Always 200 per the contract, cookies are cleared.
 export async function logout(): Promise<void> {
   const response = await post("/api/logout");
+  if (response.status === 429) throw new RateLimitError();
   if (!response.ok) throw new Error(await readError(response, "Logout failed"));
 }
