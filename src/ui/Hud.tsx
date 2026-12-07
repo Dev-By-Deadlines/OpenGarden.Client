@@ -32,12 +32,49 @@ function EnergyBar() {
   const energy = Math.min(player.energy + gained, player.maxEnergy);
   const pct = (energy / player.maxEnergy) * 100;
 
+  // Visual only: the bar turns orange, then red, as energy runs low.
+  const barColor =
+    pct <= 15 ? "bg-red-500" : pct <= 35 ? "bg-orange-400" : "bg-yellow-400";
+  const valueColor =
+    pct <= 15 ? "text-red-400" : pct <= 35 ? "text-orange-300" : "text-white";
+  const regenerating = energy < player.maxEnergy;
+
   return (
-    <div className="w-64 rounded bg-black/60 p-2 text-sm">
-      <div>Energy {energy} / {player.maxEnergy}</div>
-      <div className="mt-1 h-2 rounded bg-white/20">
-        <div className="h-2 rounded bg-yellow-400" style={{ width: `${pct}%` }} />
+    <div className="w-52 max-w-[60vw] rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-white/60">
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            shapeRendering="crispEdges"
+            aria-hidden="true"
+            className={pct <= 15 ? "text-red-400" : pct <= 35 ? "text-orange-300" : "text-yellow-400"}
+            fill="currentColor"
+          >
+            <rect x="6" y="0" width="2" height="2" />
+            <rect x="5" y="2" width="2" height="2" />
+            <rect x="4" y="4" width="2" height="2" />
+            <rect x="3" y="6" width="6" height="2" />
+            <rect x="5" y="8" width="2" height="2" />
+            <rect x="4" y="10" width="2" height="2" />
+          </svg>
+          Energy
+        </div>
+        <div className={`text-sm font-bold tabular-nums ${valueColor}`}>
+          {energy}
+          <span className="text-xs font-normal text-white/50"> / {player.maxEnergy}</span>
+        </div>
       </div>
+      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/15">
+        <div
+          className={`h-full rounded-full transition-[width] duration-500 ease-out ${barColor}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      {regenerating && (
+        <div className="mt-1 text-[10px] text-white/40">Regenerating</div>
+      )}
     </div>
   );
 }
