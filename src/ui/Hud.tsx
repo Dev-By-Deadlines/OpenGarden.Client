@@ -44,20 +44,14 @@ function EnergyBar() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-white/60">
           <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            shapeRendering="crispEdges"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
             aria-hidden="true"
             className={pct <= 15 ? "text-red-400" : pct <= 35 ? "text-orange-300" : "text-yellow-400"}
             fill="currentColor"
           >
-            <rect x="6" y="0" width="2" height="2" />
-            <rect x="5" y="2" width="2" height="2" />
-            <rect x="4" y="4" width="2" height="2" />
-            <rect x="3" y="6" width="6" height="2" />
-            <rect x="5" y="8" width="2" height="2" />
-            <rect x="4" y="10" width="2" height="2" />
+            <path d="M13.5 1 4 13.5h6.2L8.8 23 20 9.8h-6.6L13.5 1z" />
           </svg>
           Energy
         </div>
@@ -85,7 +79,8 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
 
   if (!me) return null;
   const isGuest = me.role === "Guest";
-  const btn = "rounded bg-white/10 px-2 py-1 text-xs font-bold hover:bg-white/20";
+  const btn =
+    "rounded-md border border-white/10 bg-white/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wide transition hover:border-white/25 hover:bg-white/20";
 
   const handleLogout = async () => {
     try {
@@ -100,10 +95,12 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
 
   return (
     <>
-      <div className="flex items-center gap-2 rounded bg-black/60 p-2 text-sm">
-        <div>
-          <div className="font-bold">{me.userName}</div>
-          <div className="text-xs text-white/60">{me.role}</div>
+      <div className="flex max-w-[60vw] items-center gap-2 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm">
+        <div className="min-w-0">
+          <div className="truncate text-sm font-bold">{me.userName}</div>
+          <div className="text-[11px] uppercase tracking-wide text-white/60">
+            {me.role}
+          </div>
         </div>
         {isGuest ? (
           <>

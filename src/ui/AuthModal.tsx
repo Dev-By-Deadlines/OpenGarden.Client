@@ -47,11 +47,11 @@ export function AuthModal({ mode, onClose, onDone }: AuthModalProps) {
   };
 
   const input =
-    "w-full rounded bg-white/10 px-3 py-2 text-sm outline-none focus:bg-white/20";
+    "w-full rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-sm outline-none transition placeholder:text-white/40 focus:border-white/30 focus:bg-white/15";
 
   return (
-    <div className="pointer-events-auto fixed inset-0 z-10 flex items-center justify-center bg-black/60">
-      <div className="w-80 rounded-lg bg-[#16181f] p-5 shadow-xl">
+    <div className="pointer-events-auto fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-xs rounded-xl border border-white/10 bg-neutral-900/95 p-5 shadow-xl backdrop-blur-sm">
         <div className="mb-3 text-lg font-bold">
           {isRegister ? "Create account" : "Log in"}
         </div>
@@ -60,7 +60,7 @@ export function AuthModal({ mode, onClose, onDone }: AuthModalProps) {
             Your current seeds are kept and you get registered-player energy.
           </div>
         ) : (
-          <div className="mb-3 rounded bg-yellow-500/20 p-2 text-xs text-yellow-200">
+          <div className="mb-3 rounded-lg border border-orange-400/20 bg-orange-400/10 p-2 text-xs text-orange-200">
             Logging in leaves this guest account behind, and a guest account
             can't be recovered. To keep your seeds, register instead.
           </div>
@@ -99,14 +99,14 @@ export function AuthModal({ mode, onClose, onDone }: AuthModalProps) {
           <button
             onClick={onClose}
             disabled={busy}
-            className="rounded px-3 py-2 text-sm hover:bg-white/10"
+            className="rounded-lg px-3 py-2 text-sm text-white/70 transition hover:bg-white/10 hover:text-white"
           >
             Cancel
           </button>
           <button
             onClick={() => void submit()}
             disabled={busy}
-            className="rounded bg-white/20 px-3 py-2 text-sm font-bold hover:bg-white/30 disabled:opacity-50"
+            className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm font-bold transition hover:border-white/30 hover:bg-white/20 disabled:opacity-50"
           >
             {busy ? "..." : isRegister ? "Register" : "Log in"}
           </button>
