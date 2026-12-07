@@ -4,22 +4,22 @@ export interface PlantColor {
 }
 
 export const PLANT_COLORS: Record<number, PlantColor> = {
-  1: { name: "Red", color: 0xe43b44 },
-  2: { name: "Orange", color: 0xf77622 },
-  3: { name: "Yellow", color: 0xfee761 },
-  4: { name: "Light Green", color: 0x63c74d },
-  5: { name: "Dark Green", color: 0x3e8948 },
-  6: { name: "Teal", color: 0x1ba6a6 },
-  7: { name: "Light Blue", color: 0x73c2fb },
-  8: { name: "Blue", color: 0x0099db },
-  9: { name: "Dark Blue", color: 0x124e89 },
-  10: { name: "Purple", color: 0x68386c },
-  11: { name: "Pink", color: 0xff80a4 },
-  12: { name: "Brown", color: 0x733e39 },
+  1: { name: "Red", color: 0xe84855 },
+  2: { name: "Orange", color: 0xf28c28 },
+  3: { name: "Yellow", color: 0xf6d365 },
+  4: { name: "Light Green", color: 0x7bc96f },
+  5: { name: "Dark Green", color: 0x3f8f55 },
+  6: { name: "Teal", color: 0x2a9d8f },
+  7: { name: "Light Blue", color: 0x7ccbee },
+  8: { name: "Blue", color: 0x2786d8 },
+  9: { name: "Dark Blue", color: 0x245a9b },
+  10: { name: "Purple", color: 0x8055a5 },
+  11: { name: "Pink", color: 0xf08ab5 },
+  12: { name: "Brown", color: 0x8b5a45 },
   13: { name: "White", color: 0xffffff },
-  14: { name: "Light Gray", color: 0xc0cbdc },
-  15: { name: "Dark Gray", color: 0x5a6988 },
-  16: { name: "Black", color: 0x181425 },
+  14: { name: "Light Gray", color: 0xc7c7c7 },
+  15: { name: "Dark Gray", color: 0x666666 },
+  16: { name: "Black", color: 0x000000 },
 };
 
 // Ids in order, handy for rendering the palette UI.

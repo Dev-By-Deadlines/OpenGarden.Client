@@ -57,9 +57,10 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           .drag()
           .pinch()
           .wheel()
-          .clampZoom({ minScale: 0.04, maxScale: 2 })
+          .clampZoom({ minScale: 0.02, maxScale: 2 })
           .clamp({ direction: "all" });
         viewport.moveCenter(worldSize / 2, worldSize / 2);
+        viewport.setZoom(0.04, true);
 
         viewport.addChild(
           new Graphics().rect(0, 0, worldSize, worldSize).fill(0x0b0d12),
