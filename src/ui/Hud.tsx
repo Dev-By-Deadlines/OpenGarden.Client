@@ -8,6 +8,7 @@ import {
 import { parseUtc } from "../world/grid";
 import { PLANT_COLORS, PLANT_TYPE_IDS, colorToCss } from "../world/palette";
 import { AuthModal, type AuthMode } from "./AuthModal";
+import { TutorialModal } from "./TutorialModal";
 
 const TOAST_STYLES: Record<ToastKind, string> = {
   error: "bg-red-700/90",
@@ -114,8 +115,8 @@ function SeedPalette() {
             title={PLANT_COLORS[id].name}
             onClick={() => select(id)}
             className={`flex h-12 w-12 flex-col items-center justify-end rounded-lg pb-0.5 text-xs font-bold transition duration-150 ${isSelected
-                ? "scale-110 outline outline-2 outline-offset-2 outline-white"
-                : "outline-none hover:scale-105 hover:brightness-110 hover:ring-2 hover:ring-white/40"
+              ? "scale-110 outline outline-2 outline-offset-2 outline-white"
+              : "outline-none hover:scale-105 hover:brightness-110 hover:ring-2 hover:ring-white/40"
               } ${qty === 0 && !isSelected ? "opacity-40 hover:opacity-70" : ""}`}
             style={{ backgroundColor: colorToCss(PLANT_COLORS[id].color) }}
           >
@@ -180,6 +181,43 @@ function Tooltip() {
   );
 }
 
+const TUTORIAL_SEEN_KEY = "opengarden.tutorialSeen";
+
+function readTutorialSeen(): boolean {
+  try {
+    return localStorage.getItem(TUTORIAL_SEEN_KEY) === "1";
+  } catch {
+    return false; // storage blocked: just show it
+  }
+}
+
+function Tutorial() {
+  // Opens automatically the first time, and again whenever "?" is clicked.
+  const [open, setOpen] = useState(() => !readTutorialSeen());
+
+  const close = () => {
+    setOpen(false);
+    try {
+      localStorage.setItem(TUTORIAL_SEEN_KEY, "1");
+    } catch {
+      // ignore: it will just show again next visit
+    }
+  };
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        title="How to play"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-neutral-900/70 text-base font-bold backdrop-blur-sm transition hover:scale-105 hover:bg-neutral-800/80"
+      >
+        ?
+      </button>
+      {open && <TutorialModal onClose={close} />}
+    </>
+  );
+}
+
 export function Hud({ onAuthChanged }: { onAuthChanged: () => void }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
@@ -187,8 +225,13 @@ export function Hud({ onAuthChanged }: { onAuthChanged: () => void }) {
         <div className="pointer-events-auto">
           <EnergyBar />
         </div>
-        <div className="pointer-events-auto">
-          <AccountBar onAuthChanged={onAuthChanged} />
+        <div className="flex flex-col items-end gap-2">
+          <div className="pointer-events-auto">
+            <AccountBar onAuthChanged={onAuthChanged} />
+          </div>
+          <div className="pointer-events-auto">
+            <Tutorial />
+          </div>
         </div>
       </div>
       <Tooltip />
