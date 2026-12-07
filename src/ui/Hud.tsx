@@ -104,16 +104,19 @@ function SeedPalette() {
   const counts = new Map(player?.seeds.map((s) => [s.plantTypeId, s.quantity]));
 
   return (
-    <div className="flex flex-wrap justify-center gap-1 rounded bg-black/60 p-2">
+    <div className="flex max-w-xl flex-wrap justify-center gap-2 rounded-xl border border-white/10 bg-neutral-900/70 p-3 shadow-lg backdrop-blur-sm">
       {PLANT_TYPE_IDS.map((id) => {
         const qty = counts.get(id) ?? 0;
+        const isSelected = id === selected;
         return (
           <button
             key={id}
             title={PLANT_COLORS[id].name}
             onClick={() => select(id)}
-            className={`flex h-12 w-12 flex-col items-center justify-end rounded border-2 pb-0.5 text-xs font-bold ${id === selected ? "border-white" : "border-transparent"
-              } ${qty === 0 ? "opacity-40" : ""}`}
+            className={`flex h-12 w-12 flex-col items-center justify-end rounded-lg pb-0.5 text-xs font-bold transition duration-150 ${isSelected
+                ? "scale-110 outline outline-2 outline-offset-2 outline-white"
+                : "outline-none hover:scale-105 hover:brightness-110 hover:ring-2 hover:ring-white/40"
+              } ${qty === 0 && !isSelected ? "opacity-40 hover:opacity-70" : ""}`}
             style={{ backgroundColor: colorToCss(PLANT_COLORS[id].color) }}
           >
             <span className="rounded bg-black/60 px-1">{qty}</span>
