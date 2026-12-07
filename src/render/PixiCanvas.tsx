@@ -21,10 +21,6 @@ const ACTION_COOLDOWN_MS = 300;
 // How often to re-check growing plants for new pixels.
 const GROWTH_TICK_MS = 500;
 
-// Below this on-screen cell size, individual sub-pixels are invisible, so a
-// growing plant is drawn as one square with the same filled area.
-const MIN_DETAIL_CELL_PX = 24;
-
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -84,7 +80,6 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           const { plants, serverTimeOffsetMs } = useGameStore.getState();
           const now = Date.now() + serverTimeOffsetMs;
           const growthMs = config.growthTimeSeconds * 1000;
-          const detailed = CELL_SIZE * viewport.scale.x >= MIN_DETAIL_CELL_PX;
 
           // Visible area in cells, with one cell of margin.
           const topLeft = viewport.toWorld(0, 0);
@@ -117,15 +112,8 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
             }
             growingVisible = true;
 
-            // Zoomed far out: one centered square with the same area.
-            if (!detailed) {
-              const side = CELL_SIZE * Math.sqrt(filled / TOTAL_PIXELS);
-              const offset = (CELL_SIZE - side) / 2;
-              plantLayer.rect(px + offset, py + offset, side, side).fill(color);
-              continue;
-            }
-
-            // Zoomed in: draw the filled sub-pixels.
+            // Growing: the first `filled` pixels of this plant's growth order.
+            // Drawn identically at every zoom level.
             const order = pixelOrderFor(p.x, p.y, ripeAtMs);
             for (let k = 0; k < filled; k++) {
               const idx = order[k];
