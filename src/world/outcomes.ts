@@ -6,7 +6,7 @@ export const PLANT_MESSAGES: Record<PlantOutcome, string | null> = {
   OutOfBounds: "Outside the map.",
   UnknownPlantType: "Unknown color.",
   NotEnoughEnergy: "Not enough energy.",
-  NoSeeds: "No seeds of that color.",
+  NoSeeds: "No seeds of that color. Harvest ripe pixels to get more.",
 };
 
 export const HARVEST_MESSAGES: Record<HarvestOutcome, string | null> = {
