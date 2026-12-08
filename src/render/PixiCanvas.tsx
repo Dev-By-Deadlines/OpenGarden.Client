@@ -24,7 +24,7 @@ const GROWTH_TICK_MS = 500;
 // Ground checker: only drawn when a cell is at least this big on screen.
 const GROUND_MIN_CELL_PX = 20;
 // Every other cell, a hair lighter than the 0x0b0d12 background.
-const GROUND_COLOR = 0x11141c;
+const GROUND_COLOR = 0x0c0f14;
 
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
