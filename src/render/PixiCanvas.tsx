@@ -30,6 +30,20 @@ const GROUND_MIN_CELL_PX = 20;
 // Every other cell, a hair lighter than the 0x0b0d12 background.
 const GROUND_COLOR = 0x0c0f14;
 
+// World feedback effects.
+const PLANT_FLASH_MS = 300;
+const HARVEST_BURST_MS = 450;
+const BURST_PARTICLES = 8;
+const MAX_EFFECTS = 60;
+
+interface Effect {
+  kind: "plant" | "harvest";
+  cellX: number;
+  cellY: number;
+  color: number;
+  start: number;
+}
+
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -78,6 +92,8 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         viewport.addChild(groundLayer);
         const plantLayer = new Graphics();
         viewport.addChild(plantLayer);
+        const effectLayer = new Graphics();
+        viewport.addChild(effectLayer);
         const hoverLayer = new Graphics();
         viewport.addChild(hoverLayer);
         const overlayLayer = new Graphics();
@@ -240,6 +256,94 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           if (growingVisible) redraw();
         }, GROWTH_TICK_MS);
         disposers.push(() => clearInterval(timer));
+
+        // --- world feedback effects (plant flash, harvest burst) ---
+        const effects: Effect[] = [];
+        let effectsDirty = false; // true while the layer has something drawn
+
+        const isOnScreen = (cellX: number, cellY: number) => {
+          const topLeft = viewport.toWorld(0, 0);
+          const bottomRight = viewport.toWorld(
+            app.screen.width,
+            app.screen.height,
+          );
+          const wx = cellX * CELL_SIZE;
+          const wy = cellY * CELL_SIZE;
+          return (
+            wx + CELL_SIZE >= topLeft.x &&
+            wx <= bottomRight.x &&
+            wy + CELL_SIZE >= topLeft.y &&
+            wy <= bottomRight.y
+          );
+        };
+
+        const addEffect = (
+          kind: Effect["kind"],
+          cellX: number,
+          cellY: number,
+          plantTypeId: number,
+        ) => {
+          if (effects.length >= MAX_EFFECTS) return;
+          if (!isOnScreen(cellX, cellY)) return;
+          effects.push({
+            kind,
+            cellX,
+            cellY,
+            color: getPlantColor(plantTypeId)?.color ?? 0xffffff,
+            start: performance.now(),
+          });
+        };
+
+        const tickEffects = () => {
+          if (effects.length === 0) {
+            if (effectsDirty) {
+              effectLayer.clear();
+              effectsDirty = false;
+            }
+            return;
+          }
+          effectLayer.clear();
+          effectsDirty = true;
+          const now = performance.now();
+
+          for (let i = effects.length - 1; i >= 0; i--) {
+            const e = effects[i];
+            const duration =
+              e.kind === "plant" ? PLANT_FLASH_MS : HARVEST_BURST_MS;
+            const t = (now - e.start) / duration;
+            if (t >= 1) {
+              effects.splice(i, 1);
+              continue;
+            }
+            const x = e.cellX * CELL_SIZE;
+            const y = e.cellY * CELL_SIZE;
+
+            if (e.kind === "plant") {
+              // Soft flash of the plant color that fades out.
+              effectLayer
+                .rect(x, y, CELL_SIZE, CELL_SIZE)
+                .fill({ color: e.color, alpha: (1 - t) * 0.55 });
+            } else {
+              // Squares flying outward from the cell center, shrinking.
+              const cx = x + CELL_SIZE / 2;
+              const cy = y + CELL_SIZE / 2;
+              const dist = CELL_SIZE * (0.25 + 0.65 * t);
+              const size = (CELL_SIZE / 7) * (1 - t * 0.5);
+              for (let k = 0; k < BURST_PARTICLES; k++) {
+                const angle = (k / BURST_PARTICLES) * Math.PI * 2 + Math.PI / 8;
+                effectLayer.rect(
+                  cx + Math.cos(angle) * dist - size / 2,
+                  cy + Math.sin(angle) * dist - size / 2,
+                  size,
+                  size,
+                );
+              }
+              effectLayer.fill({ color: e.color, alpha: 1 - t });
+            }
+          }
+        };
+        app.ticker.add(tickEffects);
+        disposers.push(() => app.ticker.remove(tickEffects));
 
         // --- hover highlight ---
         const drawHover = () => {
@@ -425,11 +529,20 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         viewport.on("moved", () => void loadAround());
         void loadAround();
 
-        // --- live updates ---
+        // --- live updates (also spawns the world feedback effects) ---
         disposers.push(
-          hub.onWorldUpdated((cells) =>
-            useGameStore.getState().applyWorldUpdates(cells),
-          ),
+          hub.onWorldUpdated((cells) => {
+            const before = useGameStore.getState().plants;
+            for (const cell of cells) {
+              const old = before.get(plantKey(cell.x, cell.y));
+              if (cell.plant && !old) {
+                addEffect("plant", cell.x, cell.y, cell.plant.plantTypeId);
+              } else if (!cell.plant && old) {
+                addEffect("harvest", cell.x, cell.y, old.plantTypeId);
+              }
+            }
+            useGameStore.getState().applyWorldUpdates(cells);
+          }),
         );
 
         // --- click to harvest / plant (ignores drags) ---
