@@ -208,18 +208,30 @@ function Tooltip() {
 
   return (
     <div
-      className="pointer-events-none absolute rounded bg-black/80 px-2 py-1 text-xs"
+      className="pointer-events-none absolute rounded-lg border border-white/10 bg-neutral-900/80 px-2.5 py-2 shadow-lg backdrop-blur-sm"
       style={{ left: hover.screenX + 14, top: hover.screenY + 14 }}
     >
-      <div className="flex items-center gap-1 font-bold">
-        <span
-          className="inline-block h-3 w-3 rounded-sm"
+      <div className="flex items-center gap-2">
+        <div
+          className="h-4 w-4 shrink-0 rounded-[3px] border border-white/30"
           style={{ backgroundColor: color ? colorToCss(color.color) : "#f0f" }}
         />
-        {color?.name ?? "Unknown"} ({hover.cellX}, {hover.cellY})
+        <div className="text-sm font-bold">{color?.name ?? "Unknown"}</div>
+        <div className="text-[11px] tabular-nums text-white/40">
+          {hover.cellX}, {hover.cellY}
+        </div>
       </div>
-      <div>{ripe ? "Fully grown" : `Growing: ${Math.ceil(msLeft / 1000)}s left`}</div>
-      <div>Planted by: {plant.plantedBy ?? "System"}</div>
+      <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${ripe ? "bg-emerald-400" : "bg-yellow-400"}`}
+        />
+        <span className="text-white/80 tabular-nums">
+          {ripe ? "Fully grown" : `Growing, ${Math.ceil(msLeft / 1000)}s left`}
+        </span>
+      </div>
+      <div className="mt-1 text-[11px] uppercase tracking-wide text-white/50">
+        Planted by {plant.plantedBy ?? "System"}
+      </div>
     </div>
   );
 }

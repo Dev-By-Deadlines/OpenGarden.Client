@@ -168,16 +168,28 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           hoverLayer.clear();
           const hover = useGameStore.getState().hover;
           if (!hover) return;
-          // Keep the outline about 2 screen pixels wide at any zoom.
-          const width = 2 / viewport.scale.x;
-          hoverLayer
-            .rect(
-              hover.cellX * CELL_SIZE,
-              hover.cellY * CELL_SIZE,
-              CELL_SIZE,
-              CELL_SIZE,
-            )
-            .stroke({ width, color: 0xffffff, alpha: 0.9 });
+
+          // Four L-shaped corner brackets, drawn inside the cell. Thickness is
+          // one growth sub-pixel, but never thinner than ~2 screen pixels so
+          // it stays visible when zoomed out.
+          const x = hover.cellX * CELL_SIZE;
+          const y = hover.cellY * CELL_SIZE;
+          const t = Math.max(SUBPIXEL_SIZE, 2 / viewport.scale.x);
+          const arm = Math.min(Math.max(CELL_SIZE / 4, t * 3), CELL_SIZE / 2);
+
+          const corner = (right: boolean, bottom: boolean) => {
+            const hx = right ? x + CELL_SIZE - arm : x;
+            const hy = bottom ? y + CELL_SIZE - t : y;
+            hoverLayer.rect(hx, hy, arm, t); // horizontal bar
+            const vx = right ? x + CELL_SIZE - t : x;
+            const vy = bottom ? y + CELL_SIZE - arm : y + t;
+            hoverLayer.rect(vx, vy, t, arm - t); // vertical bar, no overlap
+          };
+          corner(false, false);
+          corner(true, false);
+          corner(false, true);
+          corner(true, true);
+          hoverLayer.fill({ color: 0xffffff, alpha: 0.95 });
         };
         disposers.push(
           useGameStore.subscribe((s, prev) => {
@@ -246,12 +258,12 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           disposers.push(() => window.removeEventListener("keydown", onKeyDown));
         }
 
-        // Mouse position -> cell. Done on the host div so we don't depend on
-        // Pixi's event details; viewport.toWorld does screen -> world.
-        const onPointerMove = (e: PointerEvent) => {
-          const rect = host.getBoundingClientRect();
-          const screenX = e.clientX - rect.left;
-          const screenY = e.clientY - rect.top;
+        // Mouse position -> cell. The last screen position is remembered so the
+        // hover can be recomputed when the camera moves under a still mouse.
+        let lastPointer: { x: number; y: number } | null = null;
+        const updateHover = () => {
+          if (!lastPointer) return;
+          const { x: screenX, y: screenY } = lastPointer;
           const world = viewport.toWorld(screenX, screenY);
           const { cellX, cellY } = worldToCell(world.x, world.y);
           const inside =
@@ -260,9 +272,19 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
             .getState()
             .setHover(inside ? { cellX, cellY, screenX, screenY } : null);
         };
-        const onPointerLeave = () => useGameStore.getState().setHover(null);
+        const onPointerMove = (e: PointerEvent) => {
+          const rect = host.getBoundingClientRect();
+          lastPointer = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+          updateHover();
+        };
+        const onPointerLeave = () => {
+          lastPointer = null;
+          useGameStore.getState().setHover(null);
+        };
         host.addEventListener("pointermove", onPointerMove);
         host.addEventListener("pointerleave", onPointerLeave);
+        viewport.on("moved", updateHover);
+        viewport.on("zoomed", updateHover);
         disposers.push(() => {
           host.removeEventListener("pointermove", onPointerMove);
           host.removeEventListener("pointerleave", onPointerLeave);
