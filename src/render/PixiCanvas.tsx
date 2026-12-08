@@ -21,6 +21,10 @@ const ACTION_COOLDOWN_MS = 300;
 // How often to re-check growing plants for new pixels.
 const GROWTH_TICK_MS = 500;
 
+// Below this on-screen size, a growth sub-pixel is drawn merged into
+// bigger blocks. Same shape, far fewer rects.
+const MIN_SUBPIXEL_SCREEN_PX = 0.6;
+
 // Ground checker: only drawn when a cell is at least this big on screen.
 const GROUND_MIN_CELL_PX = 20;
 // Every other cell, a hair lighter than the 0x0b0d12 background.
@@ -116,6 +120,9 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         // timer only redraws when this is true.
         let growingVisible = false;
 
+        // Scratch buffer for merged blocks, reused for every plant.
+        const blockMask = new Uint8Array(TOTAL_PIXELS);
+
         const redraw = () => {
           const { plants, serverTimeOffsetMs } = useGameStore.getState();
           const now = Date.now() + serverTimeOffsetMs;
@@ -133,6 +140,15 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           const minY = min.cellY - 1;
           const maxX = max.cellX + 1;
           const maxY = max.cellY + 1;
+
+          // Merge factor: 1 = every sub-pixel, 2 = 2x2 blocks, and so on.
+          const subScreen = SUBPIXEL_SIZE * viewport.scale.x;
+          let step = 1;
+          while (step < GROWTH_GRID && subScreen * step < MIN_SUBPIXEL_SCREEN_PX) {
+            step *= 2;
+          }
+          const blocks = GROWTH_GRID / step;
+          const blockSize = SUBPIXEL_SIZE * step;
 
           growingVisible = false;
           plantLayer.clear();
@@ -152,19 +168,38 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
             }
             growingVisible = true;
 
-            // Growing: the first `filled` pixels of this plant's growth order.
-            // Drawn identically at every zoom level.
             const order = pixelOrderFor(p.x, p.y, ripeAtMs);
-            for (let k = 0; k < filled; k++) {
-              const idx = order[k];
-              const col = idx % GROWTH_GRID;
-              const row = Math.floor(idx / GROWTH_GRID);
-              plantLayer.rect(
-                px + col * SUBPIXEL_SIZE,
-                py + row * SUBPIXEL_SIZE,
-                SUBPIXEL_SIZE,
-                SUBPIXEL_SIZE,
-              );
+
+            if (step === 1) {
+              // Zoomed in: every filled sub-pixel.
+              for (let k = 0; k < filled; k++) {
+                const idx = order[k];
+                plantLayer.rect(
+                  px + (idx % GROWTH_GRID) * SUBPIXEL_SIZE,
+                  py + Math.floor(idx / GROWTH_GRID) * SUBPIXEL_SIZE,
+                  SUBPIXEL_SIZE,
+                  SUBPIXEL_SIZE,
+                );
+              }
+            } else {
+              // Zoomed out: mark which blocks contain a filled sub-pixel,
+              // then draw one rect per block.
+              blockMask.fill(0, 0, blocks * blocks);
+              for (let k = 0; k < filled; k++) {
+                const idx = order[k];
+                const col = idx % GROWTH_GRID;
+                const row = Math.floor(idx / GROWTH_GRID);
+                blockMask[Math.floor(row / step) * blocks + Math.floor(col / step)] = 1;
+              }
+              for (let b = 0; b < blocks * blocks; b++) {
+                if (!blockMask[b]) continue;
+                plantLayer.rect(
+                  px + (b % blocks) * blockSize,
+                  py + Math.floor(b / blocks) * blockSize,
+                  blockSize,
+                  blockSize,
+                );
+              }
             }
             plantLayer.fill(color);
           }
