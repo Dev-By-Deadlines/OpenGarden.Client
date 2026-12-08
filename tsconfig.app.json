@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "favicon.svg"]
+  "include": ["src", "favicon.svg", "design/og-image.svg"]
 }
