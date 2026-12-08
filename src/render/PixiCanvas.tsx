@@ -244,12 +244,17 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         // --- hover highlight ---
         const drawHover = () => {
           hoverLayer.clear();
-          const hover = useGameStore.getState().hover;
+          const { hover, plants, selectedPlantTypeId } =
+            useGameStore.getState();
           if (!hover) return;
 
-          // Four L-shaped corner brackets, drawn inside the cell. Thickness is
-          // one growth sub-pixel, but never thinner than ~2 screen pixels so
-          // it stays visible when zoomed out.
+          // Occupied cell: white brackets (click = harvest).
+          // Empty cell: brackets in the selected seed color (click = plant).
+          const occupied = plants.has(plantKey(hover.cellX, hover.cellY));
+          const color = occupied
+            ? 0xffffff
+            : (getPlantColor(selectedPlantTypeId)?.color ?? 0xffffff);
+
           const x = hover.cellX * CELL_SIZE;
           const y = hover.cellY * CELL_SIZE;
           const t = Math.max(SUBPIXEL_SIZE, 2 / viewport.scale.x);
@@ -267,13 +272,38 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           corner(true, false);
           corner(false, true);
           corner(true, true);
-          hoverLayer.fill({ color: 0xffffff, alpha: 0.95 });
+          hoverLayer.fill({ color, alpha: 0.95 });
         };
+
+        // Hover redraws are batched to one per frame.
+        let hoverQueued = false;
+        const scheduleHover = () => {
+          if (hoverQueued) return;
+          hoverQueued = true;
+          requestAnimationFrame(() => {
+            hoverQueued = false;
+            if (!cancelled) drawHover();
+          });
+        };
+
         disposers.push(
           useGameStore.subscribe((s, prev) => {
             const a = s.hover;
             const b = prev.hover;
-            if (a?.cellX !== b?.cellX || a?.cellY !== b?.cellY) drawHover();
+            if (
+              a?.cellX !== b?.cellX ||
+              a?.cellY !== b?.cellY ||
+              s.selectedPlantTypeId !== prev.selectedPlantTypeId
+            ) {
+              scheduleHover();
+              return;
+            }
+            // Plants changed: only matters if the hovered cell flipped
+            // between empty and occupied.
+            if (a && s.plants !== prev.plants) {
+              const key = plantKey(a.cellX, a.cellY);
+              if (s.plants.has(key) !== prev.plants.has(key)) scheduleHover();
+            }
           }),
         );
 
@@ -321,7 +351,7 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           }
         };
         viewport.on("zoomed", () => {
-          drawHover();
+          scheduleHover();
           drawOverlay();
         });
         if (import.meta.env.DEV) {
