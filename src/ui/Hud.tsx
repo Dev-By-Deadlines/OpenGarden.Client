@@ -3,17 +3,16 @@ import { logout } from "../api/auth";
 import {
   plantKey,
   useGameStore,
-  type ToastKind,
 } from "../state/gameStore";
 import { parseUtc } from "../world/grid";
 import { PLANT_COLORS, PLANT_TYPE_IDS, colorToCss } from "../world/palette";
 import { AuthModal, type AuthMode } from "./AuthModal";
 import { TutorialModal } from "./TutorialModal";
 
-const TOAST_STYLES: Record<ToastKind, string> = {
-  error: "bg-red-700/90",
-  success: "bg-green-700/90",
-  info: "bg-sky-700/90",
+const TOAST_ACCENT: Record<string, string> = {
+  error: "bg-red-400",
+  success: "bg-emerald-400",
+  info: "bg-sky-400",
 };
 
 function EnergyBar() {
@@ -168,13 +167,20 @@ function SeedPalette() {
 function Toasts() {
   const toasts = useGameStore((s) => s.toasts);
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col items-center gap-1.5">
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`rounded px-3 py-1 text-sm ${TOAST_STYLES[t.kind]}`}
+          className="flex items-center gap-2 overflow-hidden rounded-lg border border-white/10 bg-neutral-900/80 py-1.5 pl-0 pr-3 text-sm shadow-lg backdrop-blur-sm"
         >
-          {t.text}
+          <div className={`self-stretch w-1 ${TOAST_ACCENT[t.kind]}`} />
+          {t.color !== undefined && (
+            <div
+              className="h-4 w-4 shrink-0 rounded-[3px] border border-white/30"
+              style={{ backgroundColor: colorToCss(t.color) }}
+            />
+          )}
+          <span className="font-bold tabular-nums">{t.text}</span>
         </div>
       ))}
     </div>

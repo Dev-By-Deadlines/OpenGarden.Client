@@ -317,9 +317,13 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
               setPlayer(r.playerState);
               if (r.outcome === "Success") {
                 if (r.seedsGained > 0) {
+                  const color =
+                    r.plantTypeId != null
+                      ? getPlantColor(r.plantTypeId)?.color
+                      : undefined;
                   useGameStore
                     .getState()
-                    .pushToast(`+${r.seedsGained} seeds`, "success");
+                    .pushToast(`+${r.seedsGained} seeds`, "success", color);
                 }
               } else {
                 const msg = outcomeMessage(HARVEST_MESSAGES, r.outcome);
