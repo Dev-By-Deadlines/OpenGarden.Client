@@ -46,6 +46,10 @@ interface GameStore {
   hover: HoverInfo | null;
   setHover: (hover: HoverInfo | null) => void;
 
+  // Cell under the center of the screen (for the coordinates readout).
+  cameraCell: { cellX: number; cellY: number } | null;
+  setCameraCell: (cell: { cellX: number; cellY: number }) => void;
+
   selectedPlantTypeId: number;
   setSelectedPlantType: (id: number) => void;
 
@@ -71,6 +75,13 @@ export const useGameStore = create<GameStore>((set) => ({
   playerUpdatedAt: 0,
   plants: new Map(),
   hover: null,
+  cameraCell: null,
+  setCameraCell: (cell) =>
+    set((s) =>
+      s.cameraCell?.cellX === cell.cellX && s.cameraCell?.cellY === cell.cellY
+        ? s
+        : { cameraCell: cell },
+    ),
   toasts: [],
 
   setMe: (me) => set({ me }),

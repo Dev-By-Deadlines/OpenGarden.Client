@@ -526,6 +526,18 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
             if (requestId === latestRequest) current = null;
           }
         };
+        // --- camera center -> coordinates readout ---
+        const updateCameraCell = () => {
+          const c = viewport.center;
+          const { cellX, cellY } = worldToCell(c.x, c.y);
+          useGameStore.getState().setCameraCell({
+            cellX: Math.min(Math.max(cellX, 0), config.mapSize - 1),
+            cellY: Math.min(Math.max(cellY, 0), config.mapSize - 1),
+          });
+        };
+        viewport.on("moved", updateCameraCell);
+        updateCameraCell();
+
         viewport.on("moved", () => void loadAround());
         void loadAround();
 

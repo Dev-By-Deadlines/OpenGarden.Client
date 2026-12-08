@@ -273,12 +273,44 @@ function Tutorial() {
   );
 }
 
+function Coordinates() {
+  const cell = useGameStore((s) => s.cameraCell);
+  const [copied, setCopied] = useState(false);
+
+  if (!cell) return null;
+  const text = `${cell.cellX}, ${cell.cellY}`;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1200);
+    } catch {
+      // clipboard blocked (e.g. plain http on a phone): ignore
+    }
+  };
+
+  return (
+    <button
+      onClick={() => void copy()}
+      title="Click to copy these coordinates"
+      className="rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-1.5 text-left backdrop-blur-sm transition hover:border-white/25 hover:bg-neutral-800/80"
+    >
+      <div className="text-[11px] uppercase tracking-wide text-white/60">
+        {copied ? "Copied" : "Position"}
+      </div>
+      <div className="text-sm font-bold tabular-nums">{text}</div>
+    </button>
+  );
+}
+
 export function Hud({ onAuthChanged }: { onAuthChanged: () => void }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
       <div className="flex items-start justify-between">
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto flex flex-col items-start gap-2">
           <EnergyBar />
+          <Coordinates />
         </div>
         <div className="flex flex-col items-end gap-2">
           <div className="pointer-events-auto">
