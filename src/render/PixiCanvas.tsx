@@ -21,6 +21,11 @@ const ACTION_COOLDOWN_MS = 300;
 // How often to re-check growing plants for new pixels.
 const GROWTH_TICK_MS = 500;
 
+// Ground checker: only drawn when a cell is at least this big on screen.
+const GROUND_MIN_CELL_PX = 20;
+// Every other cell, a hair lighter than the 0x0b0d12 background.
+const GROUND_COLOR = 0x11141c;
+
 export function PixiCanvas({ hub }: { hub: GameHub }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -65,12 +70,46 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         viewport.addChild(
           new Graphics().rect(0, 0, worldSize, worldSize).fill(0x0b0d12),
         );
+        const groundLayer = new Graphics();
+        viewport.addChild(groundLayer);
         const plantLayer = new Graphics();
         viewport.addChild(plantLayer);
         const hoverLayer = new Graphics();
         viewport.addChild(hoverLayer);
         const overlayLayer = new Graphics();
         viewport.addChild(overlayLayer);
+
+        // --- ground texture (only visible cells, only when zoomed in) ---
+        const drawGround = () => {
+          groundLayer.clear();
+          if (CELL_SIZE * viewport.scale.x < GROUND_MIN_CELL_PX) return;
+
+          const topLeft = viewport.toWorld(0, 0);
+          const bottomRight = viewport.toWorld(
+            app.screen.width,
+            app.screen.height,
+          );
+          const min = worldToCell(topLeft.x, topLeft.y);
+          const max = worldToCell(bottomRight.x, bottomRight.y);
+          const minX = Math.max(0, min.cellX);
+          const minY = Math.max(0, min.cellY);
+          const maxX = Math.min(config.mapSize - 1, max.cellX);
+          const maxY = Math.min(config.mapSize - 1, max.cellY);
+
+          for (let cy = minY; cy <= maxY; cy++) {
+            for (let cx = minX; cx <= maxX; cx++) {
+              if ((cx + cy) % 2 === 0) {
+                groundLayer.rect(
+                  cx * CELL_SIZE,
+                  cy * CELL_SIZE,
+                  CELL_SIZE,
+                  CELL_SIZE,
+                );
+              }
+            }
+          }
+          groundLayer.fill(GROUND_COLOR);
+        };
 
         // --- plant drawing (only what is on screen) ---
         // True while at least one drawn plant is still growing. The growth
@@ -139,7 +178,10 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           redrawQueued = true;
           requestAnimationFrame(() => {
             redrawQueued = false;
-            if (!cancelled) redraw();
+            if (!cancelled) {
+              drawGround();
+              redraw();
+            }
           });
         };
 
@@ -148,6 +190,7 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           scheduleRedraw();
         });
 
+        drawGround();
         redraw();
         disposers.push(
           useGameStore.subscribe((s, prev) => {
