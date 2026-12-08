@@ -37,7 +37,6 @@ function EnergyBar() {
     pct <= 15 ? "bg-red-500" : pct <= 35 ? "bg-orange-400" : "bg-yellow-400";
   const valueColor =
     pct <= 15 ? "text-red-400" : pct <= 35 ? "text-orange-300" : "text-white";
-  const regenerating = energy < player.maxEnergy;
 
   return (
     <div className="w-52 max-w-[60vw] rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm">
@@ -66,9 +65,6 @@ function EnergyBar() {
           style={{ width: `${pct}%` }}
         />
       </div>
-      {regenerating && (
-        <div className="mt-1 text-[10px] text-white/40">Regenerating</div>
-      )}
     </div>
   );
 }
@@ -95,26 +91,33 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
 
   return (
     <>
-      <div className="flex max-w-[60vw] items-center gap-2 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm">
-        <div className="min-w-0">
-          <div className="truncate text-sm font-bold">{me.userName}</div>
-          <div className="text-[11px] uppercase tracking-wide text-white/60">
-            {me.role}
+      <div className="flex max-w-[60vw] flex-col gap-1.5 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold">{me.userName}</div>
+            <div className="text-[11px] uppercase tracking-wide text-white/60">
+              {me.role}
+            </div>
           </div>
+          {isGuest ? (
+            <>
+              <button className={btn} onClick={() => setMode("register")}>
+                Register
+              </button>
+              <button className={btn} onClick={() => setMode("login")}>
+                Log in
+              </button>
+            </>
+          ) : (
+            <button className={btn} onClick={() => void handleLogout()}>
+              Log out
+            </button>
+          )}
         </div>
-        {isGuest ? (
-          <>
-            <button className={btn} onClick={() => setMode("register")}>
-              Register
-            </button>
-            <button className={btn} onClick={() => setMode("login")}>
-              Log in
-            </button>
-          </>
-        ) : (
-          <button className={btn} onClick={() => void handleLogout()}>
-            Log out
-          </button>
+        {isGuest && (
+          <div className="text-[10px] leading-tight text-white/50">
+            Register for more energy and faster regen.
+          </div>
         )}
       </div>
       {mode && (

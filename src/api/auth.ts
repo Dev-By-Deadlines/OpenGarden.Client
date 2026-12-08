@@ -6,7 +6,7 @@ export const API_URL =
 // Thrown on HTTP 429 so the UI can explain why instead of showing a raw status.
 export class RateLimitError extends Error {
   constructor(
-    message = "Too many requests from this network. Wait a minute and try again.",
+    message = "Too many requests from this network. Please wait a moment and try again.",
   ) {
     super(message);
     this.name = "RateLimitError";
@@ -56,7 +56,7 @@ async function createGuest(): Promise<void> {
   if (response.status === 409) response = await post("/api/guest");
   if (response.status === 429) {
     throw new RateLimitError(
-      "Too many new guest accounts from this network. Wait a minute and try again.",
+      "Too many new guest accounts from this network. Please wait a few minutes and try again.",
     );
   }
   if (!response.ok) {

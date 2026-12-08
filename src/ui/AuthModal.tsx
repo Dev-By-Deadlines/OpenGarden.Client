@@ -56,8 +56,15 @@ export function AuthModal({ mode, onClose, onDone }: AuthModalProps) {
           {isRegister ? "Create account" : "Log in"}
         </div>
         {isRegister ? (
-          <div className="mb-3 text-xs text-white/60">
-            Your current seeds are kept and you get registered-player energy.
+          <div className="mb-3 rounded-lg border border-white/10 bg-white/5 p-2 text-xs text-white/70">
+            <div className="mb-1 font-bold text-white/90">
+              Registered players get:
+            </div>
+            <ul className="list-disc pl-4">
+              <li>A higher energy cap</li>
+              <li>Faster energy regeneration</li>
+              <li>Your current seeds, kept</li>
+            </ul>
           </div>
         ) : (
           <div className="mb-3 rounded-lg border border-orange-400/20 bg-orange-400/10 p-2 text-xs text-orange-200">

@@ -40,7 +40,7 @@ function App() {
           message: rateLimited
             ? e instanceof RateLimitError
               ? raw
-              : "Too many requests from this network. Wait a minute and try again."
+              : "Too many requests from this network. Please wait a moment and try again."
             : raw,
         });
       });
