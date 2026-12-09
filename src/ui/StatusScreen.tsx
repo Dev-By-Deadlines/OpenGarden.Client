@@ -25,7 +25,7 @@ export function StatusScreen({
   }, [retryCooldownSeconds]);
 
   return (
-    <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#0b0d12] text-center">
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-3 bg-[#0b0d12] text-center">
       {onRetry ? null : (
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-white/20 border-t-white" />
       )}

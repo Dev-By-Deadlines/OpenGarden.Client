@@ -74,7 +74,7 @@ function App() {
     );
   }
   return (
-    <div className="relative h-screen w-screen overflow-hidden">
+    <div className="fixed inset-0 overflow-hidden">
       <PixiCanvas hub={phase.hub} />
       <Hud onAuthChanged={reconnect} />
       {connectionLost && (

@@ -15,6 +15,12 @@ const TOAST_ACCENT: Record<string, string> = {
   info: "bg-sky-400",
 };
 
+// Plain hex colors for the energy bar, so it never depends on how the
+// browser handles Tailwind's modern color syntax.
+const ENERGY_RED = "#ef4444";
+const ENERGY_ORANGE = "#fb923c";
+const ENERGY_YELLOW = "#facc15";
+
 function EnergyBar() {
   const player = useGameStore((s) => s.player);
   const updatedAt = useGameStore((s) => s.playerUpdatedAt);
@@ -32,13 +38,10 @@ function EnergyBar() {
   const pct = (energy / player.maxEnergy) * 100;
 
   // Visual only: the bar turns orange, then red, as energy runs low.
-  const barColor =
-    pct <= 15 ? "bg-red-500" : pct <= 35 ? "bg-orange-400" : "bg-yellow-400";
-  const valueColor =
-    pct <= 15 ? "text-red-400" : pct <= 35 ? "text-orange-300" : "text-white";
+  const accent = pct <= 15 ? ENERGY_RED : pct <= 35 ? ENERGY_ORANGE : ENERGY_YELLOW;
 
   return (
-    <div className="w-40 max-w-[60vw] rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm sm:w-52">
+    <div className="w-36 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm sm:w-52">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-white/60">
           <svg
@@ -46,22 +49,27 @@ function EnergyBar() {
             height="14"
             viewBox="0 0 24 24"
             aria-hidden="true"
-            className={pct <= 15 ? "text-red-400" : pct <= 35 ? "text-orange-300" : "text-yellow-400"}
-            fill="currentColor"
+            fill={accent}
           >
             <path d="M13.5 1 4 13.5h6.2L8.8 23 20 9.8h-6.6L13.5 1z" />
           </svg>
           Energy
         </div>
-        <div className={`text-sm font-bold tabular-nums ${valueColor}`}>
+        <div
+          className="text-sm font-bold tabular-nums"
+          style={{ color: pct <= 35 ? accent : undefined }}
+        >
           {energy}
           <span className="text-xs font-normal text-white/50"> / {player.maxEnergy}</span>
         </div>
       </div>
-      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/15">
+      <div
+        className="mt-1.5 overflow-hidden rounded-full"
+        style={{ height: 10, backgroundColor: "rgba(255,255,255,0.15)" }}
+      >
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ease-out ${barColor}`}
-          style={{ width: `${pct}%` }}
+          className="rounded-full transition-[width] duration-500 ease-out"
+          style={{ height: 10, width: `${pct}%`, backgroundColor: accent }}
         />
       </div>
     </div>
@@ -90,31 +98,33 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
 
   return (
     <>
-      <div className="flex max-w-[calc(100vw-11rem)] flex-col gap-1.5 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm sm:max-w-[60vw]">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+      <div className="flex max-w-full flex-col gap-1.5 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm sm:max-w-[60vw]">
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
           <div className="min-w-0">
             <div className="truncate text-sm font-bold">{me.userName}</div>
             <div className="text-[11px] uppercase tracking-wide text-white/60">
               {me.role}
             </div>
           </div>
-          {isGuest ? (
-            <>
-              <button className={btn} onClick={() => setMode("register")}>
-                Register
+          <div className="flex gap-1.5">
+            {isGuest ? (
+              <>
+                <button className={btn} onClick={() => setMode("register")}>
+                  Register
+                </button>
+                <button className={btn} onClick={() => setMode("login")}>
+                  Log in
+                </button>
+              </>
+            ) : (
+              <button className={btn} onClick={() => void handleLogout()}>
+                Log out
               </button>
-              <button className={btn} onClick={() => setMode("login")}>
-                Log in
-              </button>
-            </>
-          ) : (
-            <button className={btn} onClick={() => void handleLogout()}>
-              Log out
-            </button>
-          )}
+            )}
+          </div>
         </div>
         {isGuest && (
-          <div className="hidden text-[10px] leading-tight text-white/50 sm:block">
+          <div className="text-[10px] leading-tight text-white/50">
             Register for more energy and faster regen.
           </div>
         )}
@@ -308,14 +318,16 @@ function Coordinates() {
 
 export function Hud({ onAuthChanged }: { onAuthChanged: () => void }) {
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
-      <div className="flex items-start justify-between">
-        <div className="pointer-events-auto flex flex-col items-start gap-2">
+    // If the palette is still under the phone's navigation buttons, replace
+    // 0.75rem with a bigger value (e.g. 3.5rem) in the bottom padding below.
+    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="flex items-start justify-between gap-2">
+        <div className="pointer-events-auto flex shrink-0 flex-col items-start gap-2">
           <EnergyBar />
           <Coordinates />
         </div>
-        <div className="flex flex-col items-end gap-2">
-          <div className="pointer-events-auto">
+        <div className="flex min-w-0 flex-col items-end gap-2">
+          <div className="pointer-events-auto max-w-full">
             <AccountBar onAuthChanged={onAuthChanged} />
           </div>
           <div className="pointer-events-auto">

@@ -640,5 +640,5 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
     };
   }, [hub]);
 
-  return <div ref={hostRef} className="h-screen w-screen" />;
+  return <div ref={hostRef} className="h-full w-full" />;
 }
