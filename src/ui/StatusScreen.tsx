@@ -35,7 +35,11 @@ export function StatusScreen({
         <button
           onClick={onRetry}
           disabled={cooling}
-          className="rounded bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20 disabled:opacity-40"
+          className="rounded px-4 py-2 text-sm font-bold disabled:opacity-40"
+          style={{
+            backgroundColor: "rgba(255,255,255,0.12)",
+            border: "1px solid rgba(255,255,255,0.25)",
+          }}
         >
           {cooling ? "Please wait..." : "Retry"}
         </button>

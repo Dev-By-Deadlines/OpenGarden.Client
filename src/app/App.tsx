@@ -78,11 +78,18 @@ function App() {
       <PixiCanvas hub={phase.hub} />
       <Hud onAuthChanged={reconnect} />
       {connectionLost && (
-        <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-center gap-3 bg-red-700 p-2 text-sm font-bold">
+        <div
+          className="absolute inset-x-0 top-0 flex items-center justify-center gap-3 p-2 text-sm font-bold"
+          style={{ zIndex: 50, backgroundColor: "#b91c1c" }}
+        >
           Connection lost.
           <button
             onClick={reconnect}
-            className="rounded bg-white/20 px-3 py-1 hover:bg-white/30"
+            className="rounded px-3 py-1"
+            style={{
+              backgroundColor: "rgba(255,255,255,0.2)",
+              border: "1px solid rgba(255,255,255,0.3)",
+            }}
           >
             Reconnect
           </button>
