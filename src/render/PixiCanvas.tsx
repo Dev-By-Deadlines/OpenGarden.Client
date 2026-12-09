@@ -5,6 +5,7 @@ import type { GameHub } from "../net/gameHub";
 import { useGameStore, plantKey } from "../state/gameStore";
 import { cellToChunk, isSameChunk, type ChunkCoord } from "../world/chunks";
 import { getPlantColor } from "../world/palette";
+import { parseCellHash } from "../world/link";
 import { CELL_SIZE, worldToCell, parseUtc } from "../world/grid";
 import {
   GROWTH_GRID,
@@ -20,6 +21,9 @@ const ACTION_COOLDOWN_MS = 300;
 
 // How often to re-check growing plants for new pixels.
 const GROWTH_TICK_MS = 500;
+
+// Zoom used when jumping to a shared location (1 = a cell is 128 px).
+const LINK_ZOOM = 0.3;
 
 // Below this on-screen size, a growth sub-pixel is drawn merged into
 // bigger blocks. Same shape, far fewer rects.
@@ -82,8 +86,22 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
           .wheel()
           .clampZoom({ minScale: 0.02, maxScale: 2 })
           .clamp({ direction: "all" });
-        viewport.moveCenter(worldSize / 2, worldSize / 2);
-        viewport.setZoom(0.04, true);
+
+        // Jump to a shared "#x,y" location if there is one.
+        const goToHash = () => {
+          const target = parseCellHash(window.location.hash, config.mapSize);
+          if (!target) return false;
+          viewport.moveCenter(
+            (target.cellX + 0.5) * CELL_SIZE,
+            (target.cellY + 0.5) * CELL_SIZE,
+          );
+          viewport.setZoom(LINK_ZOOM, true);
+          return true;
+        };
+        if (!goToHash()) {
+          viewport.moveCenter(worldSize / 2, worldSize / 2);
+          viewport.setZoom(0.04, true);
+        }
 
         viewport.addChild(
           new Graphics().rect(0, 0, worldSize, worldSize).fill(0x0b0d12),
@@ -537,6 +555,18 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         };
         viewport.on("moved", updateCameraCell);
         updateCameraCell();
+
+        // Pasting a new "#x,y" into an already open tab also jumps there.
+        const onHashChange = () => {
+          if (!goToHash()) return;
+          updateCameraCell();
+          void loadAround();
+          scheduleRedraw();
+        };
+        window.addEventListener("hashchange", onHashChange);
+        disposers.push(() =>
+          window.removeEventListener("hashchange", onHashChange),
+        );
 
         viewport.on("moved", () => void loadAround());
         void loadAround();

@@ -281,8 +281,10 @@ function Coordinates() {
   const text = `${cell.cellX}, ${cell.cellY}`;
 
   const copy = async () => {
+    // Full link, so pasting it in Discord opens the game at this spot.
+    const link = `${window.location.origin}${window.location.pathname}#${cell.cellX},${cell.cellY}`;
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     } catch {
@@ -293,11 +295,11 @@ function Coordinates() {
   return (
     <button
       onClick={() => void copy()}
-      title="Click to copy these coordinates"
+      title="Click to copy a link to this spot"
       className="rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-1.5 text-left backdrop-blur-sm transition hover:border-white/25 hover:bg-neutral-800/80"
     >
       <div className="text-[11px] uppercase tracking-wide text-white/60">
-        {copied ? "Copied" : "Position"}
+        {copied ? "Link copied" : "Position"}
       </div>
       <div className="text-sm font-bold tabular-nums">{text}</div>
     </button>
