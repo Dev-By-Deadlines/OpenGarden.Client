@@ -513,6 +513,13 @@ export function PixiCanvas({ hub }: { hub: GameHub }) {
         };
         host.addEventListener("pointermove", onPointerMove);
         host.addEventListener("pointerleave", onPointerLeave);
+
+        const onContextMenu = (e: Event) => e.preventDefault();
+        host.addEventListener("contextmenu", onContextMenu);
+        disposers.push(() =>
+          host.removeEventListener("contextmenu", onContextMenu),
+        );
+
         viewport.on("moved", updateHover);
         viewport.on("zoomed", updateHover);
         disposers.push(() => {

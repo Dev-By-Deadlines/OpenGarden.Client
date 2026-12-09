@@ -19,8 +19,13 @@ export interface Toast {
   text: string;
   kind: ToastKind;
   color?: number;
+  // How many times this same message was triggered in a row.
+  count: number;
 }
 let nextToastId = 1;
+const MAX_TOASTS = 3;
+const TOAST_MS = 2500;
+const toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
 // The cell under the mouse, plus where the mouse is on screen (for the tooltip).
 export interface HoverInfo {
@@ -66,7 +71,7 @@ interface GameStore {
   applyWorldUpdates: (cells: WorldCellUpdate[]) => void;
 }
 
-export const useGameStore = create<GameStore>((set) => ({
+export const useGameStore = create<GameStore>((set, get) => ({
   me: null,
   selectedPlantTypeId: 1,
   config: null,
@@ -104,12 +109,35 @@ export const useGameStore = create<GameStore>((set) => ({
   setSelectedPlantType: (id) => set({ selectedPlantTypeId: id }),
 
   pushToast: (text, kind = "error", color) => {
+    const schedule = (id: number) => {
+      clearTimeout(toastTimers.get(id));
+      toastTimers.set(
+        id,
+        setTimeout(() => {
+          toastTimers.delete(id);
+          set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+        }, TOAST_MS),
+      );
+    };
+
+    // Same message already showing: bump its counter instead of stacking.
+    const existing = get().toasts.find((t) => t.text === text && t.kind === kind);
+    if (existing) {
+      set((s) => ({
+        toasts: s.toasts.map((t) =>
+          t.id === existing.id ? { ...t, count: t.count + 1 } : t,
+        ),
+      }));
+      schedule(existing.id);
+      return;
+    }
+
     const id = nextToastId++;
-    set((s) => ({ toasts: [...s.toasts, { id, text, kind, color }] }));
-    setTimeout(
-      () => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
-      2500,
-    );
+    set((s) => ({
+      // Keep only the newest MAX_TOASTS.
+      toasts: [...s.toasts, { id, text, kind, color, count: 1 }].slice(-MAX_TOASTS),
+    }));
+    schedule(id);
   },
 
   applyWorldUpdates: (cells) =>

@@ -26,3 +26,19 @@ body,
 body {
   min-height: 100vh;
 }
+
+/* The game is not a document: no text selection or long-press menus. */
+html,
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Login and register fields must stay editable and selectable. */
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}

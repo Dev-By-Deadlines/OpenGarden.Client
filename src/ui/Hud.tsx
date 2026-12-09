@@ -187,6 +187,11 @@ function Toasts() {
             />
           )}
           <span className="font-bold tabular-nums">{t.text}</span>
+          {t.count > 1 && (
+            <span className="text-xs font-bold tabular-nums text-white/60">
+              ×{t.count}
+            </span>
+          )}
         </div>
       ))}
     </div>
