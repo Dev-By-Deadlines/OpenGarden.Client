@@ -41,35 +41,29 @@ function EnergyBar() {
   const accent = pct <= 15 ? ENERGY_RED : pct <= 35 ? ENERGY_ORANGE : ENERGY_YELLOW;
 
   return (
-    <div className="w-36 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm sm:w-52">
-      <div className="flex items-center justify-between gap-2">
+    <div className="w-28 rounded-lg border border-white/10 bg-neutral-900/70 px-2 py-1.5 backdrop-blur-sm sm:w-52 sm:px-2.5 sm:py-2">
+      <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-white/60">
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            fill={accent}
-          >
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill={accent}>
             <path d="M13.5 1 4 13.5h6.2L8.8 23 20 9.8h-6.6L13.5 1z" />
           </svg>
-          Energy
+          <span className="hidden sm:inline">Energy</span>
         </div>
         <div
-          className="text-sm font-bold tabular-nums"
+          className="text-xs font-bold tabular-nums sm:text-sm"
           style={{ color: pct <= 35 ? accent : undefined }}
         >
           {energy}
-          <span className="text-xs font-normal text-white/50"> / {player.maxEnergy}</span>
+          <span className="text-[10px] font-normal text-white/50 sm:text-xs"> / {player.maxEnergy}</span>
         </div>
       </div>
       <div
-        className="mt-1.5 overflow-hidden rounded-full"
-        style={{ height: 10, backgroundColor: "rgba(255,255,255,0.15)" }}
+        className="mt-1 h-2 overflow-hidden rounded-full sm:mt-1.5 sm:h-2.5"
+        style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
       >
         <div
           className="rounded-full transition-[width] duration-500 ease-out"
-          style={{ height: 10, width: `${pct}%`, backgroundColor: accent }}
+          style={{ height: "100%", width: `${pct}%`, backgroundColor: accent }}
         />
       </div>
     </div>
@@ -83,7 +77,7 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
   if (!me) return null;
   const isGuest = me.role === "Guest";
   const btn =
-    "rounded-md border border-white/10 bg-white/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wide transition hover:border-white/25 hover:bg-white/20";
+    "rounded-md border border-white/10 bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide transition hover:border-white/25 hover:bg-white/20 sm:px-2 sm:py-1 sm:text-[11px]";
 
   const handleLogout = async () => {
     try {
@@ -98,15 +92,17 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
 
   return (
     <>
-      <div className="flex max-w-full flex-col gap-1.5 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm sm:max-w-[60vw]">
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+      <div className="flex max-w-full flex-col gap-1 rounded-lg border border-white/10 bg-neutral-900/70 px-2 py-1.5 backdrop-blur-sm sm:max-w-[60vw] sm:gap-1.5 sm:px-2.5 sm:py-2">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
           <div className="min-w-0">
-            <div className="truncate text-sm font-bold">{me.userName}</div>
-            <div className="text-[11px] uppercase tracking-wide text-white/60">
+            <div className="max-w-[9rem] truncate text-xs font-bold sm:max-w-none sm:text-sm">
+              {me.userName}
+            </div>
+            <div className="hidden text-[11px] uppercase tracking-wide text-white/60 sm:block">
               {me.role}
             </div>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex gap-1 sm:gap-1.5">
             {isGuest ? (
               <>
                 <button className={btn} onClick={() => setMode("register")}>
@@ -124,7 +120,7 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
           </div>
         </div>
         {isGuest && (
-          <div className="text-[10px] leading-tight text-white/50">
+          <div className="hidden text-[10px] leading-tight text-white/50 sm:block">
             Register for more energy and faster regen.
           </div>
         )}
@@ -274,7 +270,7 @@ function Tutorial() {
       <button
         onClick={() => setOpen(true)}
         title="How to play"
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-neutral-900/70 text-base font-bold backdrop-blur-sm transition hover:scale-105 hover:bg-neutral-800/80"
+        className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-neutral-900/70 text-sm font-bold backdrop-blur-sm transition hover:scale-105 hover:bg-neutral-800/80 sm:h-9 sm:w-9 sm:text-base"
       >
         ?
       </button>
@@ -306,12 +302,14 @@ function Coordinates() {
     <button
       onClick={() => void copy()}
       title="Click to copy a link to this spot"
-      className="rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-1.5 text-left backdrop-blur-sm transition hover:border-white/25 hover:bg-neutral-800/80"
+      className="rounded-lg border border-white/10 bg-neutral-900/70 px-2 py-1 text-left backdrop-blur-sm transition hover:border-white/25 hover:bg-neutral-800/80 sm:px-2.5 sm:py-1.5"
     >
-      <div className="text-[11px] uppercase tracking-wide text-white/60">
+      <div className="hidden text-[11px] uppercase tracking-wide text-white/60 sm:block">
         {copied ? "Link copied" : "Position"}
       </div>
-      <div className="text-sm font-bold tabular-nums">{text}</div>
+      <div className="text-xs font-bold tabular-nums sm:text-sm">
+        {copied ? "Copied" : text}
+      </div>
     </button>
   );
 }

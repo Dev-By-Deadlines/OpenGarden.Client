@@ -1,5 +1,5 @@
-import { PLANT_COLORS } from "../world/palette";
-import { colorToCss } from "../world/palette";
+import { createPortal } from "react-dom";
+import { PLANT_COLORS, colorToCss } from "../world/palette";
 
 interface TutorialModalProps {
   onClose: () => void;
@@ -20,9 +20,7 @@ const STEPS = [
   },
 ];
 
-// A small cluster of squares that "grows" outward from a 2x2 seed, echoing the
-// game's growth. Each entry is [column, row, plantTypeId]; colors come from the
-// shared palette so the illustration always matches the game.
+// [column, row, plantTypeId]
 const CLUSTER: Array<[number, number, number]> = [
   [3, 3, 4],
   [4, 3, 4],
@@ -38,8 +36,8 @@ const CLUSTER: Array<[number, number, number]> = [
   [5, 2, 3],
 ];
 
-const CELL = 10; // px per square in the illustration
-const GRID = 8; // illustration is GRID x GRID squares
+const CELL = 10;
+const GRID = 8;
 
 function PixelCluster() {
   return (
@@ -66,17 +64,21 @@ function PixelCluster() {
 }
 
 export function TutorialModal({ onClose }: TutorialModalProps) {
-  return (
+  // Rendered into <body> so no parent can clip it or stack above it.
+  // Colors are plain rgba/hex so old mobile browsers can't drop them.
+  return createPortal(
     <div
-      className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 flex items-center justify-center p-4"
+      style={{ zIndex: 1000, backgroundColor: "rgba(0,0,0,0.6)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-white/10 bg-neutral-900/95 p-6 shadow-xl"
+        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-xl border border-white/10 p-5 shadow-xl sm:p-6"
+        style={{ backgroundColor: "#171a21" }}
         onClick={(e) => e.stopPropagation()}
       >
         <PixelCluster />
-        <div className="text-2xl font-bold">Welcome to OpenGarden</div>
+        <div className="text-xl font-bold sm:text-2xl">Welcome to OpenGarden</div>
         <div className="mt-1 text-sm font-bold text-white/80">
           A garden made of pixels.
         </div>
@@ -105,6 +107,7 @@ export function TutorialModal({ onClose }: TutorialModalProps) {
           Start growing
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

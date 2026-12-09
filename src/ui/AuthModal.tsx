@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { login, register } from "../api/auth";
 
 export type AuthMode = "login" | "register";
@@ -49,9 +50,16 @@ export function AuthModal({ mode, onClose, onDone }: AuthModalProps) {
   const input =
     "w-full rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-sm outline-none transition placeholder:text-white/40 focus:border-white/30 focus:bg-white/15";
 
-  return (
-    <div className="pointer-events-auto fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-xs rounded-xl border border-white/10 bg-neutral-900/95 p-5 shadow-xl backdrop-blur-sm">
+  // Rendered into <body> so no parent can clip it or stack above it.
+  return createPortal(
+    <div
+      className="fixed inset-0 flex items-center justify-center p-4"
+      style={{ zIndex: 1000, backgroundColor: "rgba(0,0,0,0.6)" }}
+    >
+      <div
+        className="max-h-[85vh] w-full max-w-xs overflow-y-auto rounded-xl border border-white/10 p-5 shadow-xl"
+        style={{ backgroundColor: "#171a21" }}
+      >
         <div className="mb-3 text-lg font-bold">
           {isRegister ? "Create account" : "Log in"}
         </div>
@@ -119,6 +127,7 @@ export function AuthModal({ mode, onClose, onDone }: AuthModalProps) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
