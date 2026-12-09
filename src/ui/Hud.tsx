@@ -38,7 +38,7 @@ function EnergyBar() {
     pct <= 15 ? "text-red-400" : pct <= 35 ? "text-orange-300" : "text-white";
 
   return (
-    <div className="w-52 max-w-[60vw] rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm">
+    <div className="w-40 max-w-[60vw] rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm sm:w-52">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-white/60">
           <svg
@@ -90,8 +90,8 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
 
   return (
     <>
-      <div className="flex max-w-[60vw] flex-col gap-1.5 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm">
-        <div className="flex items-center gap-2">
+      <div className="flex max-w-[calc(100vw-11rem)] flex-col gap-1.5 rounded-lg border border-white/10 bg-neutral-900/70 px-2.5 py-2 backdrop-blur-sm sm:max-w-[60vw]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <div className="min-w-0">
             <div className="truncate text-sm font-bold">{me.userName}</div>
             <div className="text-[11px] uppercase tracking-wide text-white/60">
@@ -114,7 +114,7 @@ function AccountBar({ onAuthChanged }: { onAuthChanged: () => void }) {
           )}
         </div>
         {isGuest && (
-          <div className="text-[10px] leading-tight text-white/50">
+          <div className="hidden text-[10px] leading-tight text-white/50 sm:block">
             Register for more energy and faster regen.
           </div>
         )}
@@ -141,7 +141,7 @@ function SeedPalette() {
   const counts = new Map(player?.seeds.map((s) => [s.plantTypeId, s.quantity]));
 
   return (
-    <div className="flex max-w-xl flex-wrap justify-center gap-2 rounded-xl border border-white/10 bg-neutral-900/70 p-3 shadow-lg backdrop-blur-sm">
+    <div className="grid grid-cols-8 gap-1 rounded-xl border border-white/10 bg-neutral-900/70 p-2 shadow-lg backdrop-blur-sm sm:flex sm:max-w-xl sm:flex-wrap sm:justify-center sm:gap-2 sm:p-3">
       {PLANT_TYPE_IDS.map((id) => {
         const qty = counts.get(id) ?? 0;
         const isSelected = id === selected;
@@ -150,7 +150,7 @@ function SeedPalette() {
             key={id}
             title={PLANT_COLORS[id].name}
             onClick={() => select(id)}
-            className={`flex h-12 w-12 flex-col items-center justify-end rounded-lg pb-0.5 text-xs font-bold transition duration-150 ${isSelected
+            className={`flex h-9 w-9 flex-col items-center justify-end rounded-lg pb-0.5 text-[10px] font-bold transition duration-150 sm:h-12 sm:w-12 sm:text-xs ${isSelected
               ? "scale-110 outline outline-2 outline-offset-2 outline-white"
               : "outline-none hover:scale-105 hover:brightness-110 hover:ring-2 hover:ring-white/40"
               } ${qty === 0 && !isSelected ? "opacity-40 hover:opacity-70" : ""}`}
